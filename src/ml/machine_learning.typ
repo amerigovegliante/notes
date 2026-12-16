@@ -504,4 +504,9 @@ As we said before, ID3 is vulnerable to noise, outliers and coincidental data pa
         Geometrical interpretation of missclassification updates
       ]
     )
+
+  - _Remarks_:
+    
+    - Multiple passes are needed .
+    - A small $eta > 0$ ensures smooth, stable updates without weight oscillations.
 #pagebreak()
