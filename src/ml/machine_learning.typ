@@ -413,8 +413,11 @@ As we said before, ID3 is vulnerable to noise, outliers and coincidental data pa
 #pagebreak()
 
 == Neural Networks
+
+
+== Perceptron Model
 \
-- *Perceptron*: It's the simplest type of artificial neuron and it is mathematically define with:
+It's the simplest type of artificial neuron and it is mathematically define with:
 
   - *Hypothesis Space $H$*: The set of functions the perceptron can represent as you vary the parameters $(w,b)$ $ f_(w,b)(x) = op("sign")(w dot x + b) $
 
@@ -509,4 +512,258 @@ As we said before, ID3 is vulnerable to noise, outliers and coincidental data pa
     
     - Multiple passes are needed .
     - A small $eta > 0$ ensures smooth, stable updates without weight oscillations.
-#pagebreak()
+\
+\
+- *Novikoff's Margin Bound Theorem*: If dataset $S$ is linearly separble then:
+
+  - Let $R = max_i norm(x_i)$ be the bounding sphere radius.
+
+  - Let $gamma > 0$ be the maximum functional margin $ gamma = max_(w^*, norm(w^*) = 1) min(t_i (w^* dot x_i)) $
+
+  Then Perceptron makes at most $M$ updates before converging $ M <= (frac(R, gamma))^2 $
+
+  #figure(
+      image("asset/machine-learning-14.png", width: 50%),
+      caption: [
+        Margin geometry visualization
+      ]
+    )
+  
+  - *Note*: Smaller margin $gamma$ increases updates quadratically.
+
+- *Differentiable Neurons*: In order to handle non linearly separable data we need to transition to "smooth" activation functions.
+
+#figure(
+  table(
+    columns: (auto, 1fr, 1fr),
+    inset: 8pt,
+    align: horizon,
+    
+    table.header(
+      [*Dimension*], [*Hard-Threshold Perceptron*], [*Sigmoid / Logistic Neuron*]
+    ),
+    
+    [*Activation*], 
+    [$"sign"("net") in {-1, +1}$], 
+    [$sigma("net") = 1 / (1 + e^(-"net")) in (0, 1)$],
+    
+    [*Differentiability*], 
+    [Non-differentiable (gradient $0$)], 
+    [Smoothly differentiable $forall "net"$],
+    
+    [*Output*], 
+    [Hard binary decision], 
+    [Continuous probability $P(y = 1 | x)$],
+    
+    [*Optimization*], 
+    [Error-driven discrete updates], 
+    [Gradient Descent on loss $cal(L)$],
+    
+    [*Multi-Layer*], 
+    [Limited by non-differentiability], 
+    [Backpropagation algorithm],
+  ),
+  caption: [Comparison between Hard-Threshold Perceptron and Sigmoid / Logistic Neuron.]
+)
+
+$ sigma'("net") = sigma("net")(1 - sigma("net")) $
+
+== Gradient Descent Algorithm
+\
+
+Given a scalar valued function $f(x) : RR^n --> RR$, find the optimal parameter vector $x^* in RR^n$ such that minimizes $f(x)$ $ x^* = arg min_(x in RR^n) f(x) $
+
+  - *Algorithm*:
+
+    + *Initialize*: Counter $k = 0$ and initial point $x^((0)) in RR^n$ (random and small).
+  
+    + *Iterate while* $nabla f(x^((k))) != 0$: 
+  
+      - Descent direction: $p^((k)) := -nabla f(x^((k)))$
+  
+      - Choose learning rate (step size): $eta_k > 0$
+  
+      - Update position: $x^((k + 1)) = x^((k)) + eta_k p^((k)) = x^((k)) - eta_k nabla f(x^((k)))$
+    
+  - *Properties*:
+
+    - *Steepest Descent*: Step - $nabla f(x^((k)))$ points in the direction of the maximal local decrease.
+
+    - *Orthogonality*: Each step vector is perpendicular to the level curve $f(x) = c$ at the current point.
+
+    - *Locality*: Gradient Descent moves on local slope information, meaning that it might get trapped into a local minima or saddle points, we know we found the global minima if and only if $f(x)$ is *strictly convex*.
+
+#figure(
+      image("asset/machine-learning-15.png", width: 40%),
+      caption: [
+        Gradient descent steps visualization
+      ]
+    )
+
+Perceptrons are limited because they use step output $o = "sign"(w dot x)$ which is non differentiable which means that it fails completely on non-linearly separable data.
+
+- *Linear Neural Units*: Now we have $o(x) = w dot x = sum ^n _(i=0) w_i x_i$, which gives out continuous real-valued predictions $o in RR$ and is fully differentiable with respect to the weights.
+
+  - *Paradigm Shift*: Instead of demanding zero errors, we have to find weights $w$ that minimize *total squared prediction error* over all training samples.
+
+- *Mean Squared Error (MSE)*: For training set $S = {(x^((s)), t^((s)))}^N _(s=1)$, define loss $E[w]$ as: $ E[w] = frac(1, 2N) sum ^N _(s=1) (t^((s)) - o(x^((s))))^2 $ Where $t^((s)) in {-1, +1}$ or $t in RR$ are target labels and $o(x^((s))) = w dot x^((s))$.
+
+  - *Convexity Properties*:
+
+    - *Non-negativity*: $E[w] >= 0$, with $E[w] = 0 <==> o(x^((s))) = t^((s))$ for all $s$.
+
+    - *Convex Parabolic Surface*: For linear units, $E[w]$ forms a hyper-paraboloid with a single global minimum.
+
+    - *Global Convergence*: Gradient Descent is guaranteed to reach the global minimum.
+
+  - *Gradient Derivation for Linear Units*: $ frac(partial E, partial w_i) &= frac(partial, partial w_i) [frac(1,2N) sum ^N _(s=1) (t^((s)) - o^((s))) ^2] \ &= frac(1, 2N) sum ^N _(s=1) frac(partial, partial w_i) (t^((s)) - o^((s)))^2 \ &= frac(1, 2N) sum ^N _(s=1) 2 (t^((s)) - o^((s))) dot frac(partial, partial w_i)(t^((s)) - w dot x^((s))) $
+
+  Since $frac(partial, partial w_i) (t^(s) - w dot x^((s))) = - x_i ^((s))$, we obtain: $ frac(partial E, partial w_i) = -frac(1,N) sum ^N _(s=1) (t^((s)) - o(x^((s))))x_i^((s)) $
+
+  - *Weight Update*: $ Delta w_i = - eta frac(partial E, partial w_i) = eta frac(1,N)sum ^N _(s=1) (t^((s)) - o^((s))) x_i ^((s)) $ If we absorb $1/N$ into $eta$: $ Delta w_i = eta sum^N_(s=1)t^((s)) - o(x^((s))) x_i^((s)) $ 
+
+  - *Gradient Descent Variants*:
+
+    - *Batch Gradiant Descent*: Accumulates gradient over all $N$ samples before updating: $ w^((k+1)) = w^((k)) + eta sum ^N _(s=1) (t^((s)) - o^((s)))x^((s)) $ 
+      - Exact gradient direction.
+      - Slow updates steps for huge $N$.
+    
+    - *Stochastic Gradient Descent*: Update weights immediately after each single sample $s$: $ w^((k+1)) = w^((k)) + eta(t^((s)) - o^((s)))x^((s)) $
+
+      - Approximate true gradient.
+      - Faster iterations, help escape shallow local minima.
+
+- *Non-linear Activation Functions*: Linear units can only represent linear decision boundaries, to build multi-layer networks capable of universal function approximation we need differentiable non-linear activations such as:
+
+  - *Logistic Sigmoid Function*: $ sigma(y) = frac(1, 1 + e^(-y)) in (0,1) $ #figure(
+      image("asset/machine-learning-16.svg", width: 40%),
+      caption: [
+        Logistic Sigmoid function visualization
+      ]
+    )
+  
+    - *Sigmoid Derivative Property*: Let $o = sigma(y) = frac(1, 1 + e^(-y))$ where $y = w dot x$. Using quotient rule we have that: $ sigma ' (y) = frac(partial, partial y) [frac(1, 1 + e^(-y))] = frac(e^(-y), (1 + e^(-y))^2) = sigma(y)(1 - sigma(y)) $
+
+    - *Derivation of Non-linear Delta Rule*: Apply Chain Rule to $E[w]$ we have: $ Delta w_i = eta sum ^N _(s=1) (t^((s)) - o^((s)))o^((s))(1 - o^((s)))x_i^((s)) $
+  
+  - *Hyperbolic Tangent*: $ tanh(y) = frac(e^y - e^(-y), e^y + e^(-y)) in (-1,+1) $ #figure(
+      image("asset/machine-learning-17.svg", width: 50%),
+      caption: [
+        Logistic Sigmoid function visualization
+      ]
+    )
+
+    - *Correlation with Logistic Sigmoid*: $tanh(y) = 2 sigma(2y) - 1$.
+
+    - *Convergence & Non-convexity in Sigmoidal Units*: We have that $E[w]$ is no longer convex, meaning that the surface now has multiple local minima and saddle points where Gradient Descent can be trapped in.
+
+    - *Mitigation Strategies*:
+
+      - *Random Weight Initialization*
+
+      - *Momentum Term*: $ Delta w^((k)) = - eta nabla E + alpha Delta w^((k-1)) $
+
+      - *Learning Rate Decay*: Reduce $eta$ over epochs.
+
+      - *Feature Normalization*: Scale inputs to zero mean and unit variance.
+
+#figure(
+  table(
+    columns: (auto, 1fr, 1fr),
+    inset: 8pt,
+    align: horizon,
+    
+    table.header(
+      [*Feature*], [*Perceptron Rule*], [*Delta Rule (Adaline / LMS)*]
+    ),
+    
+    [*Output Type*], 
+    [Discrete step $o in {-1, +1}$], 
+    [Continuous $o in RR$ or $(0, 1)$],
+    
+    [*Error Measure*], 
+    [Classification error $(t - o)$], 
+    [Squared error Loss $E[w]$],
+    
+    [*Differentiability*], 
+    [Non-differentiable step], 
+    [Smooth & fully differentiable],
+    
+    [*Optimization*], 
+    [Error-driven boundary shift], 
+    [Gradient Descent on $E[w]$],
+    
+    [*Separable Data*], 
+    [Converges in finite steps], 
+    [Converges to minimum MSE],
+    
+    [*Non-separable Data*], 
+    [Loops endlessly (fails)], 
+    [Converges to minimum MSE],
+  ),
+  caption: [Comparison between the Perceptron Rule and the Delta Rule (Adaline / LMS).]
+)
+
+== Multilayer Neural Networks
+
+A Multilayer Neural Network is a system composed of interconnected units computing non-linear numerical functions, it is composed of:
+
+  - *Input Units*: It's the input variables $x = (x_1,...,x_d)^T$.
+
+  - *Output Units*: It's the output variables $z = (z_1,...,z_c)^T$.
+
+  - *Hidden Units*: Internal units that codify correlations among input variables with respect to the desired output values.
+
+  - *Adaptable Connection Weights*: Defined on the directed connections between units across layers.
+\
+- *Multilayer Network Topology & Sigmoid Neuron*:
+
+#figure(
+  table(
+    columns: (1fr, 1fr),
+    inset: 10pt,
+    align: center + horizon,
+    [
+      #image("asset/machine-learning-18.png", width: 100%)
+      #v(4pt)
+      _Multilayer Feedforward Architecture_
+    ],
+    [
+      #image("asset/machine-learning-19.png", width: 85%)
+      #v(4pt)
+      _Sigmoidal Artificial Neuron_
+      $ z_k = sigma(w_k dot y) \ sigma("net") = frac(1, 1 + e^(-"net")) \ sigma'("net") = sigma("net")(1 - sigma("net")) $
+    ],
+  ),
+  caption: [Comparison of network and neuron diagrams.]
+)
+
+- *Decision Surfaces Capabilities*: Cascaded non-linear processig units allow neural networks to partition input spaces into arbitrarily complex decision regions.
+
+#figure(
+  table(
+    columns: (1fr, 1fr),
+    inset: 10pt,
+    align: center + horizon,
+    
+    table.header(
+      [*Single Layer (Perceptron)*], [*2 or More Layers*]
+    ),
+    
+    [
+      #image("asset/machine-learning-20.png", width: 80%)
+      #v(4pt)
+      *Half-spaces / Linear Hyperplanes*
+    ],
+    [
+      #image("asset/machine-learning-21.png", width: 80%)
+      #v(4pt)
+      *Arbitrary Non-convex Regions*
+    ],
+  ),
+  caption: [Comparison of decision boundaries between Single Layer and Multi-Layer networks.]
+)
+
+- *Activation Functions in Multilayer Neural Networks*: We use *Non-linear Activation Functions* because cascading linear layers $y = W_2(W_1 x + b_1) + b_2 = (W_2W_1)x + (W_2b_1 + b_2)$ collapses into a single equivalent linear transformation. We don't use *Step Activations* because they have zero derivatives everywhere which prevents gradient-based optimization.
+
+L9P6
