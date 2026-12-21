@@ -415,7 +415,7 @@ As we said before, ID3 is vulnerable to noise, outliers and coincidental data pa
 == Neural Networks
 
 
-== Perceptron Model
+=== Perceptron Model
 \
 It's the simplest type of artificial neuron and it is mathematically define with:
 
@@ -568,7 +568,7 @@ It's the simplest type of artificial neuron and it is mathematically define with
 
 $ sigma'("net") = sigma("net")(1 - sigma("net")) $
 
-== Gradient Descent Algorithm
+=== Gradient Descent Algorithm
 \
 
 Given a scalar valued function $f(x) : RR^n --> RR$, find the optimal parameter vector $x^* in RR^n$ such that minimizes $f(x)$ $ x^* = arg min_(x in RR^n) f(x) $
@@ -704,8 +704,8 @@ Perceptrons are limited because they use step output $o = "sign"(w dot x)$ which
   caption: [Comparison between the Perceptron Rule and the Delta Rule (Adaline / LMS).]
 )
 
-== Multilayer Neural Networks
-
+=== Multilayer Neural Networks
+\
 A Multilayer Neural Network is a system composed of interconnected units computing non-linear numerical functions, it is composed of:
 
   - *Input Units*: It's the input variables $x = (x_1,...,x_d)^T$.
@@ -766,4 +766,178 @@ A Multilayer Neural Network is a system composed of interconnected units computi
 
 - *Activation Functions in Multilayer Neural Networks*: We use *Non-linear Activation Functions* because cascading linear layers $y = W_2(W_1 x + b_1) + b_2 = (W_2W_1)x + (W_2b_1 + b_2)$ collapses into a single equivalent linear transformation. We don't use *Step Activations* because they have zero derivatives everywhere which prevents gradient-based optimization.
 
-L9P6
+  - We use *Sigmoid / Logistic Activation* $ sigma(y) = frac(1, 1 + e^(-y)) in (0,1) $ Because it is differentiable, smooth, monotonic with a simple derivative $ sigma'(y) = sigma(y)(1 - sigma(y)) $ The main consequence of using smooth activations is that they yield a continuous, differentiable error surface $E(w)$ which allow Gradient Descent optimization.
+
+- *Multilayer Neural Networks Terminology*: 
+
+  - *Dimensionality and Unit Indexing*: 
+
+    - $d$ *Input Units*: Input data vector $x = (x_1,...,x_d)^T$, with bias included we have $x' = (x_0,...,x_d)^T$ where $x_0 = 1$.
+    
+    - $n_H$ *Hidden Units*: Hidden output vector $y = (y_1,..., y_(n_H))$ with bias $y_0 = 1$.
+
+    - $c$ *Output Units*: Output vector $z = (z_1,...,z_c)^T$ and target vector $t = (t_1,...,t_c)^T$.
+
+  - *Weight Matrices Notation*:
+
+    - $w_(j i)$: Weight from i-th input unit to j-th hidden unit.
+
+    - $w_(k j)$: Weight from j-th hidden unit to k-th output unit.
+
+- *Neural Network Loss Function*: Over a dataset $S = {(x^((s)), t^((s)))}^N _(s=1)$, we define the total loss function $E(w)$ as: $ E(w) = frac(1, 2 c N) sum ^N _(s=1) sum^c _(k=1) (t^((s)) _k - z^((s))_k) ^2  $
+
+  - *Architectural Conditions*:
+
+    - *Hidden Unit Activations*: $ y_j ^((s)) = sigma("net"_j ^((s))) = sigma(w_j dot x^((s))) $
+
+    - *Output Unit Activations*: $ z_k ^((s)) = sigma("net"_k ^((s))) = sigma(w_k dot y^((s))) $
+
+- *Gradient Computing*:
+
+  - *Output Layer Weights*: Applying Chain Rule to $E(w)$ with respect to $w_(hat(k) hat(j))$: $
+(partial E) / (partial w_(hat(k) hat(j)))
+&= partial / (partial w_(hat(k) hat(j))) [ 1 / (2 c N) sum_(s=1)^N sum_(k=1)^c (t_k^((s)) - z_k^((s)))^2 ] \
+&= 1 / (2 c N) sum_(s=1)^N 2 (t_(hat(k))^((s)) - z_(hat(k))^((s))) partial / (partial w_(hat(k) hat(j))) (t_(hat(k))^((s)) - z_(hat(k))^((s))) \
+&= - 1 / (c N) sum_(s=1)^N (t_(hat(k))^((s)) - z_(hat(k))^((s))) partial / (partial w_(hat(k) hat(j))) (sigma(w_(hat(k)) dot y^((s)))) \
+&= - 1 / (c N) sum_(s=1)^N (t_(hat(k))^((s)) - z_(hat(k))^((s))) sigma'(w_(hat(k)) dot y^((s))) y_(hat(j))^((s))
+$
+    - *Output Delta*: $ delta_(hat(k))^((s)) = (t_(hat(k))^((s)) - z_(hat(k))^((s))) z_(hat(k))^((s)) (1 - z_(hat(k))^((s))) $
+
+    - *Final Output Weight Gradient*: $ (partial E) / (partial w_(hat(k) hat(j))) = - 1 / (c N) sum_(s=1)^N delta_(hat(k))^((s)) y_(hat(j))^((s)) $
+
+
+    - *Note*: The gradient for an output weight is directly proportional to the output error delta $delta^k$ multiplied by the activation $y^j$ feeding into it from the hidden layer.
+
+  - *Hidden Layer Weights*: Since weight $w_(hat(j) hat(i))$ affects all $c$ output units through hidden unit $hat(j)$: $
+(partial E) / (partial w_(hat(j) hat(i)))
+&= partial / (partial w_(hat(j) hat(i))) [ 1 / (2 c N) sum_(s=1)^N sum_(k=1)^c (t_k^((s)) - z_k^((s)))^2 ] \
+&= 1 / (2 c N) sum_(s=1)^N sum_(k=1)^c 2 (t_k^((s)) - z_k^((s))) ( - (partial z_k^((s))) / (partial w_(hat(j) hat(i))) ) \
+&= - 1 / (c N) sum_(s=1)^N sum_(k=1)^c (t_k^((s)) - z_k^((s))) sigma'("net"_k^((s))) partial / (partial w_(hat(j) hat(i))) [ sum_(j=1)^(n_H) w_(k j) y_j^((s)) ] \
+&= - 1 / (c N) sum_(s=1)^N sum_(k=1)^c (t_k^((s)) - z_k^((s))) sigma'("net"_k^((s))) w_(k hat(j)) (partial y_(hat(j))^((s))) / (partial w_(hat(j) hat(i)))
+$
+    - *Chain Rule Expansion & Delta Substitution*: Substituting $(partial y_(hat(j))^((s))) / (partial w_(hat(j) hat(i))) = sigma'(w_(hat(j)) dot x^((s))) x_(hat(i))^((s))$: $
+(partial E) / (partial w_(hat(j) hat(i)))
+&= - 1 / (c N) sum_(s=1)^N sum_(k=1)^c (t_k^((s)) - z_k^((s))) sigma'(w_k dot y^((s))) w_(k hat(j)) sigma'(w_(hat(j)) dot x^((s))) x_(hat(i))^((s)) \
+&= - 1 / (c N) sum_(s=1)^N y_(hat(j))^((s)) (1 - y_(hat(j))^((s))) x_(hat(i))^((s)) sum_(k=1)^c underbrace((t_k^((s)) - z_k^((s))) z_k^((s)) (1 - z_k^((s))), delta_k^((s))) w_(k hat(j))
+$
+
+    - *Hidden Layer Delta Definition & Final Gradient*: $
+delta_(hat(j))^((s)) = y_(hat(j))^((s)) (1 - y_(hat(j))^((s))) sum_(k=1)^c w_(k hat(j)) delta_k^((s)) => (partial E) / (partial w_(hat(j) hat(i))) = - 1 / (c N) sum_(s=1)^N delta_(hat(j))^((s)) x_(hat(i))^((s))
+$
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: top + left,
+    
+    table.header(
+      [*Batch Gradient Descent*], [*Stochastic Gradient Descent*], [*Mini-batch Gradient Descent*]
+    ),
+    
+    [
+      Until convergence:
+      + Compute $nabla E_S [bold(w)]$ over all $N$ examples.
+      + Update: \ $bold(w) <- bold(w) - eta nabla E_S [bold(w)]$.
+      *Pros*: Smooth, true gradient. \
+      *Cons*: Heavy computation per step.
+    ],
+    [
+      Until convergence, for each sample $s$:
+      + Compute $nabla E_s [bold(w)]$.
+      + Update: \ $bold(w) <- bold(w) - eta nabla E_s [bold(w)]$.
+      *Pros*: Faster updates, escapes local minima. \
+      *Cons*: Noisy trajectory.
+    ],
+    [
+      Until convergence, for subset $Q subset S$:
+      + Compute $nabla E_Q [bold(w)]$.
+      + Update: \ $bold(w) <- bold(w) - eta nabla E_Q [bold(w)]$.
+      *Pros*: Optimal balance of hardware efficiency and gradient stability.
+    ],
+  ),
+  caption: [Comparison of Batch, Stochastic, and Mini-batch Gradient Descent.]
+)
+
+=== Backpropagation Algorithm
+
+*Backpropagation* computes the gradient of a loss function $L$ with respect to every weight and bias in a neural network by applying the chain rule in reverse topological order.
+
+ - *$"Back-propagation-1hl-stochastic"(S,eta)$*:
+  - Initialize all weights to small random values.
+  - Until termination condition is satisfied:
+    - For each pair $(x,t) in S$:
+      + Present $x$ and perform forward pass to compute $y$ and $z$.
+
+      + For each output unit $k$: compute $delta_k = z_k(1 - z_k)(t_k - z_k)$ and $Delta w_(k j) = delta_k y_j$.
+
+      + For each hidden unit $j$: compute $delta_j = y_j(1 - y_j)sum ^c _(k=1) w_(k j) delta_k$ and $Delta w_(j i) = delta_j x_i$.
+
+      + Update all weights: $w_(s q) = w_(s q) + eta Delta w_(s q)$.
+
+- *Forward & Backward Pass Mechanisms*: 
+
+#figure(
+  table(
+    columns: (1fr, 1fr),
+    inset: 8pt,
+    align: top + left,
+
+    table.header(
+      [*Forward Pass (Activation Flow)*], [*Backward Pass (Error Propagation)*]
+    ),
+
+    [
+      #align(center, image("asset/machine-learning-22.png", width: 80%))
+      #v(4pt)
+      Inputs $bold(x)$ propagate forward through weights ($bold(w)^((1))$, $bold(w)^((2))$) to compute hidden outputs $bold(y)$ and network predictions $bold(z)$.
+    ],
+    [
+      #align(center, image("asset/machine-learning-23.png", width: 80%))
+      #v(4pt)
+      Output errors $delta_k$ propagate backward (via $bold(w)^((2) T)$) to compute hidden deltas $delta_j$ and weight gradients / updates $Delta bold(W)$.
+    ],
+  ),
+  caption: [Comparison between Forward Pass and Backward Pass in neural networks.]
+)
+
+- *Universal Approximation Theorem*: Given a feed-forward neural network with a single hidden layer, any continuous function $f : RR^n -> RR$, and an arbitrarily small $epsilon > 0$, for a large class of activation functions, there exists an integer $M$ such that the network function $g : RR^n -> RR$ with $M$ hidden units satisfies: $ max_(x in Omega) |f(x) - g(x)| < epsilon $
+
+  - *Practical Significance and Limitations*:
+    
+    - *Existance vs Constructivity*: Proof guarantees that a _sufficiently wide 1-hidden-layer network_ can approximate any function, but gives no practical formula for finding $M$.
+
+    - *Efficiency*: Deeper networks can approximate complex functions with exponentially fewer total parameters than extremely wide single-hidden-layer networks.
+
+- *Practical Issues when Training Neural Networks*:
+
+  - *Hypothesis Space Complexity*: Number of hidden units determines the capacity of the hypothesis space, too few means *underfitting*, too many means *overfitting*.
+
+  - *Learning Rate Sensitivity*: A $eta$ too small means slow convergence, a $eta$ too big means oscillations or divergence.
+
+  - *Non-convex Loss Surface*: Multilayer networks create complex non-convex error surfaces with local minimas, saddle points etc.
+
+    - *How to Avoid Local Minima*:
+
+      - *Momentum Term*: $ Delta w^((t)) = eta delta x * alpha Delta w^((t-1)) $ Where $alpha in [0,1)$ helps pass through shallow local minima.
+
+      - *Stochastic Training*: Noise from single example updates disrupts convergence to poor local minima.
+
+      - *Random Initialization*: Train $K$ networks with different random initial weights, the best model on validation set is the one you pick.
+
+      - *Network Ensembles*: Combine predictions of multiple trained models: $ overline(z) (x) = 1/K sum ^K _(m=1) z_m (x) $
+
+- *Overfitting in Neural Networks*: Initial small weights means a smoother decision surface. As weight magnitudes grow during training, decision surface complexity increases.
+
+  - *Validation Error Trajectory*: If the validation error increases while training error decrease we have overfitting.
+
+  - *Mitigation Strategies*:
+
+    - *Early Stopping*: Stop when validation error rises.
+
+    - *Weight Regularization*: Add a penalty $E_"reg" = E + lambda / 2 norm(w)^2$.
+
+#pagebreak()
+
+== Linear Models & Support Vector Machines
+
