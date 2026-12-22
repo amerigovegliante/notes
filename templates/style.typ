@@ -27,5 +27,14 @@ show math.equation.where(block: true): set text(size: 13pt)
   }
 }
 
+show link: it => {
+  if type(it.dest) == str {
+    text(fill: rgb("#1a5fb4"), underline(offset: 2pt, it))
+  } else {
+    it
+  }
+}
+
   body
 }
+
