@@ -26,8 +26,6 @@
 #set page(numbering: "1")
 #counter(page).update(1)
 
-#pagebreak()
-
 #outline(
   title: [List of Figures],
   target: figure.where(kind: image),
@@ -62,7 +60,7 @@ Digital images are represented as discrete arrays of values:
 Beyond *RGB* (or *sRGB*, which applies a non-linear *gamma correction*), other models encode color differently:
 - *HSV (Hue, Saturation, Value):* Aligns more closely with human color perception than RGB.
 - *Other models:* Lab, YCbCr, CMYK.
-- *Color constancy:* Human perception depends on illumination and surrounding context; identical pixel values can look quite different depending on the scene.
+- *Color constancy:* Human perception depends on illumination and surrounding context, so identical pixel values can look quite different depending on the scene.
 
 #figure(
   image("asset/computer-vision-2.png", width: 35%),
@@ -107,7 +105,7 @@ Replaces each pixel with the average of its neighbors. For a $3 times 3$ window:
 $ g[n, m] = 1/9 sum_(k=-1)^1 sum_(l=-1)^1 f[n - k, m - l] $
 Kernel:
 $ h = 1/9 mat(1, 1, 1; 1, 1, 1; 1, 1, 1) $
-Produces a *smoothing* (blurring) effect that suppresses sharp features; larger kernels (e.g., $7 times 7$) increase smoothing.
+Produces a *smoothing* (blurring) effect that suppresses sharp features. Larger kernels increase smoothing.
 
 === Gaussian Filter
 Weights closer neighbors more heavily using a discrete approximation of a 2D Gaussian:
@@ -164,7 +162,7 @@ Linear filtering via 2D convolution $(f * h)[n, m] = sum_(k, l) f[k, l] h[n - k,
 
 - *Distributive (Superposition):* $f * (g + h) = (f * g) + (f * h)$
 
-- *Shift-invariant:* The operator behaves identically across the entire image; the output depends solely on the local neighborhood pattern, not on its spatial position.
+- *Shift-invariant:* The operator behaves identically across the entire image and the output depends solely on the local neighborhood pattern, not on its spatial position.
 
 - *Separability:* A 2D separable kernel can be factored into two 1D filters (convolving rows first, then columns). For example, the $3 times 3$ box filter factors as:
 
@@ -229,7 +227,7 @@ $ nabla f(x, y) = vec((partial f) / (partial x), (partial f) / (partial y)) = ve
 
 In 2D, horizontal and vertical derivatives can be combined with local smoothing (e.g., Prewitt-like filters):
 $ h_y = 1/3 mat(1, 1, 1; 0, 0, 0; -1, -1, -1), quad h_x = 1/3 mat(1, 0, -1; 1, 0, -1; 1, 0, -1) $
-Both are written for convolution; with cross-correlation the signs are inverted.
+Both are written for convolution, though with cross-correlation the signs are inverted.
 
 #figure(
   image("asset/computer-vision-9.png", width: 60%),
@@ -285,7 +283,7 @@ Locally, shifting a small window $W$ classifies image regions by intensity chang
 
 - *Flat:* No change in any direction.
 
-- *Edge:* No change along the edge direction; strong change perpendicular to it.
+- *Edge:* No change along the edge direction, but strong change perpendicular to it.
 
 - *Corner:* Significant change in all directions.
 
@@ -332,7 +330,7 @@ The approximation is $"DoG" approx (k - 1) sigma^2 nabla^2 G$. It is efficient b
 
 Key scale-invariant detectors:
 
-- *Harris-Laplacian:* Spatial local maxima of Harris corner response; scale maxima of Laplacian.
+- *Harris-Laplacian:* Detects interest points by locating spatial maxima of the Harris corner response and selecting their characteristic scale via local maxima of the Laplacian.
 
 - *SIFT (Lowe):* 3D space-scale extrema of DoG (each point is compared with its 26 neighbors: 8 at the same scale and $9 + 9$ at the two adjacent scales).
 
@@ -360,9 +358,13 @@ Given a keypoint and its scale $sigma$ from the blurred image $L(x, y, sigma)$:
 )
 
 === Matching and Geometric Verification
-- *Descriptor matching:* Compare descriptors using Euclidean distance; Lowe's *nearest-neighbor distance ratio* (closest / second-closest) is far more reliable than raw distance alone. A match is accepted if the ratio is below a threshold (e.g., $0.8$): a ratio close to $1$ means that the match is ambiguous.
+- *Descriptor matching:* Compare descriptors using Euclidean distance. Lowe's *nearest-neighbor distance ratio* (closest / second-closest) is far more reliable than the raw distance alone. A match is accepted only if the ratio is below a threshold (e.g., $0.8$). A ratio close to $1$ means that the two best candidates are almost equally similar, so the match is ambiguous.
 
-- *End-to-end pipeline:* (1) Detect keypoints, (2) build descriptors, (3) match features, (4) align/fit transformation.
+- *End-to-end pipeline:*
+  + Detect keypoints.
+  + Build descriptors.
+  + Match features.
+  + Align/fit transformation.
 
 - *RANSAC (geometric verification):* Given $M$ tentative matches, repeatedly sample a minimal subset to estimate the transformation $x' = A x + T$, count compatible inliers, and return $(A^*, T^*)$ with the largest inlier set to reject outliers.
 
@@ -482,7 +484,7 @@ Combined with term frequency (TF) in an image, the weight of word $j$ is $"TF"(j
 == Spatial Pyramids (Spatial Pyramid Matching)
 Because standard BoW is globally orderless, two images with identical patch counts, yet completely implausible layouts, can appear similar. *Spatial pyramids* reintroduce coarse-to-fine geometric context while retaining invariance to small local deformations.
 
-The method partitions the image into a hierarchy of spatial grids (e.g., level $0$: $1 times 1$ global image; level $1$: $2 times 2$ quadrants; level $2$: $4 times 4$ cells, and so on), computes a *locally orderless* BoW histogram inside each cell, and concatenates the histograms across levels into a spatially aware image representation. In a pyramid formulation, each successive refinement splits regions into finer sub-cells (quartering area per 2D subdivision), capturing both global composition and regional co-occurrence.
+The method partitions the image into a hierarchy of spatial grids (e.g., a $1 times 1$ global image at level $0$, $2 times 2$ quadrants at level $1$, $4 times 4$ cells at level $2$, and so on), computes a *locally orderless* BoW histogram inside each cell, and concatenates the histograms across levels into a spatially aware image representation. In a pyramid formulation, each successive refinement splits regions into finer sub-cells (quartering area per 2D subdivision), capturing both global composition and regional co-occurrence.
 
 Empirical results reported on *Caltech-101* (30 training images per class) illustrate both the value of stronger local features and the gain from spatial hierarchy:
 
@@ -528,7 +530,7 @@ Deep learning can be summarized as learning *both the representation and the cla
     image("asset/computer-vision-19a.png", width: 85%), // slide 7
     image("asset/computer-vision-19b.png", width: 85%), // slide 9
   ),
-  caption: [Handcrafted pipeline versus ConvNet. In the first (top), only the classifier is trainable; in the second (bottom), the whole chain from pixels to label is trainable.],
+  caption: [Handcrafted pipeline versus ConvNet. In the first (top), only the classifier is trainable. In the second (bottom), the whole chain from pixels to label is trainable.],
 )
 
 == Biological Inspiration
@@ -592,8 +594,8 @@ Empirically, performance on vision tasks grows roughly *logarithmically* with th
 
 == Overview of CNNs
 CNNs assume that *inputs are images*, which lets us encode certain local properties into the architecture. A ConvNet is a sequence of layers, each transforming one *volume of activations* into another through a _differentiable_ function, from the input image to the final class scores. There are three main types of layers:
-- *Fully Connected* (as in "regular" ANNs);
-- *Convolutional*;
+- *Fully Connected* (as in "regular" ANNs).
+- *Convolutional*.
 - *Pooling*.
 
 A simple example is *LeNet-5*, designed for document recognition: input $32 times 32$ → C1: 6 maps $28 times 28$ → S2: $6 @ 14 times 14$ → C3: $16 @ 10 times 10$ → S4: $16 @ 5 times 5$ → C5: 120 → F6: 84 → output: 10.
@@ -625,10 +627,10 @@ A convolutional layer applies the same 2D convolution used for linear filtering.
 
 === From Filters to Activation Maps
 A convolutional layer *preserves the spatial structure* (height × width × depth). Take a $32 times 32 times 3$ image and a $5 times 5 times 3$ filter:
-- we *convolve* the filter with the image, i.e. slide it over all spatial locations computing dot products;
-- *filters always extend the full depth* of the input volume (here 3);
-- at each location the result is *one number*, $bold(w)^T bold(x) + b$, i.e. a $5 dot 5 dot 3 = 75$-dimensional dot product plus a bias;
-- sliding over all locations gives a $28 times 28 times 1$ *activation map*.
+- We *convolve* the filter with the image, i.e. slide it over all spatial locations computing dot products.
+- *Filters always extend the full depth* of the input volume (here 3).
+- At each location the result is *one number*, $bold(w)^T bold(x) + b$, i.e. a $5 dot 5 dot 3 = 75$-dimensional dot product plus a bias.
+- Sliding over all locations gives a $28 times 28 times 1$ *activation map*.
 
 A second filter gives a second activation map. With *6 filters* of size $5 times 5$ we get 6 maps, stacked into a "new image" of size $28 times 28 times 6$. The depth of the output equals the *number of filters*.
 
@@ -646,9 +648,9 @@ A ConvNet is a sequence of such layers *interspersed with activation functions*.
 
 === What the Filters Learn
 Feature visualizations of a CNN trained on ImageNet (Zeiler & Fergus, 2013) show a hierarchy:
-- *low-level* features: oriented edges and color blobs;
-- *mid-level* features: textures, corners, circular patterns;
-- *high-level* features: object parts and class-specific patterns, which feed the trainable classifier.
+- *Low-level* features: oriented edges and color blobs.
+- *Mid-level* features: textures, corners, circular patterns.
+- *High-level* features: object parts and class-specific patterns, which feed the trainable classifier.
 
 The rule *one filter ⇒ one activation map* is visible in the example with 32 filters of size $5 times 5$: a filter that looks like an oriented edge gives a map that is bright where the image has that edge.
 
@@ -670,7 +672,7 @@ Consider a $7 times 7$ input (spatially) and a $3 times 3$ filter:
 - *Stride 3 with a 1-pixel zero-padded border:* → $3 times 3$ output.
 
 #figure(
-  image("asset/computer-vision-39.png", width: 80%),
+  image("asset/computer-vision-39.png", width: 50%),
   caption: [A $3 times 3$ filter on a $7 times 7$ input: sliding with stride 1 and 2, and zero padding of the border.],
 )
 
@@ -690,7 +692,7 @@ Padding matters because a $32 times 32$ input convolved repeatedly with $5 times
 *What frameworks do when it does not fit:* PyTorch does not raise an error: it takes the floor, $floor((W - F + 2P)\/S) + 1$, and ignores the last rows and columns. The $7 times 7$, $F = 3$, $S = 3$ case returns a $2 times 2$ output. With _dilation_ $D$ (gaps between filter elements), replace $F$ with $D(F - 1) + 1$.
 
 === Worked Example: Output Size and Parameters
-*Input* $32 times 32 times 3$; *layer* with 10 filters $5 times 5 (times 3)$, stride 1, pad 2.
+*Input* $32 times 32 times 3$, *layer* with 10 filters $5 times 5 (times 3)$, stride 1, pad 2.
 - *Output:* $(32 - 5 + 2 dot 2)\/1 + 1 = 32$ spatially → $32 times 32 times 10$.
 - *Parameters:* Each filter has $5 dot 5 dot 3 + 1 "(bias)" = 76$, so the layer has $76 dot 10 =$ *760*.
 
@@ -708,15 +710,15 @@ A conv layer applying 32 filters $5 times 5$ with ReLU to single-channel images:
 # Keras (channels last: [batch, height, width, channels])
 keras.layers.Conv2D(32, kernel_size=5, padding="same", activation="relu")
 
-# PyTorch (channels first: [batch, channels, height, width]; the input depth is explicit)
+# PyTorch (channels first: [batch, channels, height, width], the input depth is explicit)
 nn.Sequential(nn.Conv2d(1, 32, kernel_size=5, padding=2), nn.ReLU())
 ```
 Here `padding="same"` (or `padding=2`) keeps the spatial size unchanged.
 
 == The Neuron View of Convolution
 Each output value is computed by a neuron with *local connectivity*: it is the usual $bold(w)^T bold(x) + b$, but restricted to a small region of the input. An activation map is then a $28 times 28$ _sheet_ of neuron outputs where:
-- each neuron is connected to a small region of the input. A $5 times 5$ filter means a $5 times 5$ *receptive field*;
-- all neurons in the sheet *share the same parameters*.
+- Each neuron is connected to a small region of the input. A $5 times 5$ filter means a $5 times 5$ *receptive field*.
+- All neurons in the sheet *share the same parameters*.
 
 With 5 filters, the neurons form a $28 times 28 times 5$ volume: 5 different neurons all look at the *same region* of the input, each searching for a different feature.
 
@@ -761,7 +763,7 @@ An _inductive bias_ is an assumption built into the model. Locality and weight s
 == Pooling Layer
 Pooling *reduces the spatial size* of the representation, and with it the amount of parameters and computation in the following layers. It operates over *each activation map independently*, so depth is unchanged: $224 times 224 times 64$ → $112 times 112 times 64$.
 
-The most common strategy is *max pooling* with $F = 2$ and $S = 2$; other functions, such as the average, can be used. *Overlapping pooling* uses $F = 3$, $S = 2$. Example with $2 times 2$ filters and stride 2:
+The most common strategy is *max pooling* with $F = 2$ and $S = 2$. Other functions, such as the average, can be used. *Overlapping pooling* uses $F = 3$, $S = 2$. Example with $2 times 2$ filters and stride 2:
 
 $ mat(1, 1, 2, 4; 5, 6, 7, 8; 3, 2, 1, 0; 1, 2, 3, 4) quad -->^("max pool") quad mat(6, 8; 3, 4) $
 
@@ -773,7 +775,7 @@ $ mat(1, 1, 2, 4; 5, 6, 7, 8; 3, 2, 1, 0; 1, 2, 3, 4) quad -->^("max pool") quad
     image("asset/computer-vision-41a.png", width: 100%), // slide 73
     image("asset/computer-vision-41b.png", width: 100%), // slide 74
   ),
-  caption: [Pooling downsamples each activation map independently (left); max pooling with $2 times 2$ filters and stride 2 (right).],
+  caption: [Pooling downsamples each activation map independently (left). Max pooling with $2 times 2$ filters and stride 2 (right).],
 )
 
 *Details on pooling:*
@@ -825,7 +827,7 @@ The network is split across 2 GPUs, with half the feature maps on each: CONV1 is
   caption: [AlexNet, split across two GPUs.],
 )
 
-*Input size:* The original paper reports a $224 times 224$ input, but $(224 - 11)\/4 + 1$ is not an integer; the arithmetic works with *227*.
+*Input size:* The original paper reports a $224 times 224$ input, but $(224 - 11)\/4 + 1$ is not an integer. The arithmetic works with *227*.
 
 === Key Ingredients of AlexNet
 - *ReLU* instead of tanh: it does not saturate for positive inputs and converges much faster (about 6× in the authors' test).
@@ -837,7 +839,7 @@ The network is split across 2 GPUs, with half the feature maps on each: CONV1 is
 
 == VGGNet
 *Main contribution:* Showing that the *depth* of the network is a critical component. In short, VGG has *smaller filters and deeper networks* than AlexNet. Its design is very regular:
-- CONV layers: only $3 times 3$ filters, stride 1, pad 1 (spatial size preserved);
+- CONV layers: only $3 times 3$ filters, stride 1, pad 1 (spatial size preserved).
 - POOL layers: $2 times 2$ max pooling, stride 2, no padding (spatial size halved).
 
 VGG16 and VGG19 have 16 and 19 layers with weights. *Downside*: it is expensive to evaluate and uses much more memory and many more parameters (about 140M).
@@ -849,8 +851,8 @@ VGG16 and VGG19 have 16 and 19 layers with weights. *Downside*: it is expensive 
 
 === Why Stack $3 times 3$ Filters?
 Three stacked $3 times 3$ layers have the same $7 times 7$ receptive field as a single $7 times 7$ layer. With $C$ channels in and out:
-- three $3 times 3$ layers: $3 dot (3^2 C^2) = 27 C^2$ weights and *three* nonlinearities;
-- one $7 times 7$ layer: $7^2 C^2 = 49 C^2$ weights and one nonlinearity.
+- Three $3 times 3$ layers: $3 dot (3^2 C^2) = 27 C^2$ weights and *three* nonlinearities.
+- One $7 times 7$ layer: $7^2 C^2 = 49 C^2$ weights and one nonlinearity.
 
 The stack has 45% fewer parameters and is more expressive. Doubling the channels whenever the resolution is halved also keeps the cost per conv layer roughly constant across stages.
 
@@ -926,9 +928,9 @@ At the start, the *stem* aggressively downsamples the input, because in VGG most
 
 === Inception Module
 The key idea is to design a good *local topology*, a "network within a network", and then stack these modules on top of each other. Each module:
-- applies *parallel* operations to the same input: convolutions with multiple receptive fields ($1 times 1$, $3 times 3$, $5 times 5$) and a $3 times 3$ max pooling;
-- *concatenates* all outputs *depth-wise*, which requires equal spatial sizes (hence stride 1 and suitable padding);
-- uses *$1 times 1$ "bottleneck"* layers to reduce the channel dimension *before* the expensive $3 times 3$ and $5 times 5$ convolutions, and after the pooling. ResNet uses a similar trick.
+- Applies *parallel* operations to the same input: convolutions with multiple receptive fields ($1 times 1$, $3 times 3$, $5 times 5$) and a $3 times 3$ max pooling.
+- *Concatenates* all outputs *depth-wise*, which requires equal spatial sizes (hence stride 1 and suitable padding).
+- Uses *$1 times 1$ "bottleneck"* layers to reduce the channel dimension *before* the expensive $3 times 3$ and $5 times 5$ convolutions, and after the pooling. ResNet uses a similar trick.
 
 #figure(
   image("asset/computer-vision-45.png", width: 80%),
@@ -1006,7 +1008,7 @@ The addition requires equal shapes. When a block halves the resolution and doubl
 A residual network is a stack of many residual blocks:
 - *Regular design*, like VGG: each residual block has two $3 times 3$ conv layers.
 - *Stages:* The first block of each stage halves the resolution (stride-2 conv) and doubles the number of channels.
-- *Stem:* The same aggressive start as GoogLeNet, downsampling the input 4× before the residual blocks. It has a $7 times 7$ conv with 64 filters and stride 2 ($224 -> 112$; 9K parameters, 118 MFLOP) and a $3 times 3$ max-pool with stride 2 ($112 -> 56$).
+- *Stem:* The same aggressive start as GoogLeNet, downsampling the input 4× before the residual blocks. It has a $7 times 7$ conv with 64 filters and stride 2 ($224 -> 112$, with 9K parameters and 118 MFLOP) and a $3 times 3$ max-pool with stride 2 ($112 -> 56$).
 - *Global average pooling:* Like GoogLeNet, no big FC layers, only GAP and a single linear layer.
 
 #figure(
@@ -1177,13 +1179,13 @@ Mirror the image left to right. The label is unchanged and the dataset is effect
 
 === Random Crops and Scales
 *Training* (e.g. ResNet):
-+ pick a random $L$ in the range $[256, 480]$;
-+ resize the training image so that its short side is $L$;
-+ sample a random $224 times 224$ patch.
++ Pick a random $L$ in the range $[256, 480]$.
++ Resize the training image so that its short side is $L$.
++ Sample a random $224 times 224$ patch.
 
 *Testing* (e.g. ResNet), averaging the predictions over a fixed set of crops:
-+ resize the image at 5 scales: $\{224, 256, 384, 480, 640\}$;
-+ for each size, use ten $224 times 224$ crops: 4 corners + center, plus their horizontal flips.
++ Resize the image at 5 scales: $\{224, 256, 384, 480, 640\}$.
++ For each size, use ten $224 times 224$ crops: 4 corners + center, plus their horizontal flips.
 
 This gives $5 dot 10 = 50$ predictions per image.
 
@@ -1256,7 +1258,7 @@ Keeping full resolution in every layer has two problems:
 - *Receptive field:* It grows only linearly with depth. With $L$ conv layers $3 times 3$ it is $1 + 2L$, so seeing a large context requires many layers.
 - *Cost:* Convolution on high-resolution feature maps is expensive.
 
-The solution is to include *downsampling* and *upsampling* inside the network. Downsampling (pooling or strided convolution) enlarges the receptive field and reduces the cost; upsampling brings the scores back to $H times W$. Resolution typically goes $H \/ 2 arrow H \/ 4 arrow H \/ 8$ and then back up symmetrically.
+The solution is to include *downsampling* and *upsampling* inside the network. Downsampling (pooling or strided convolution) enlarges the receptive field and reduces the cost, while upsampling brings the scores back to $H times W$. Resolution typically goes $H \/ 2 arrow H \/ 4 arrow H \/ 8$ and then back up symmetrically.
 
 #figure(
   image("asset/computer-vision-62.png", width: 80%),
@@ -1361,14 +1363,14 @@ Most of the computation is in the backbone, so it is *shared* among overlapping 
 
 #figure(
   image("asset/computer-vision-67.png", width: 80%),
-  caption: [Fast R-CNN (left) runs the backbone once and crops features; "slow" R-CNN (right) processes each region independently.],
+  caption: [Fast R-CNN (left) runs the backbone once and crops features, while "slow" R-CNN (right) processes each region independently.],
 )
 
 === Cropping Features: RoI Pooling
 The per-region network needs inputs of fixed size, while proposals have any size. *RoI pooling* works as follows:
 + *Project* the proposal onto the feature map.
 + *Snap* it to the grid cells.
-+ *Divide* it into a grid of roughly equal subregions (e.g. $2 times 2$; in practice $7 times 7$).
++ *Divide* it into a grid of roughly equal subregions (e.g. $2 times 2$, in practice $7 times 7$).
 + Apply *max pooling* inside each subregion.
 
 The output always has the same size, e.g. $512 times 7 times 7$, whatever the size of the proposal. The operation is differentiable with respect to the features, so the backbone can be trained together with the rest.
@@ -1384,8 +1386,8 @@ The output always has the same size, e.g. $512 times 7 times 7$, whatever the si
 In Fast R-CNN the proposal method, which runs on CPU, becomes the bottleneck. Faster R-CNN replaces it with a *Region Proposal Network* (RPN) that predicts proposals directly from the backbone features. The rest is the same as Fast R-CNN: crop the features of each proposal and classify it.
 
 *How the RPN works:* At each position of the feature map there are $K$ *anchors*, reference boxes with different scales and aspect ratios (9 in the paper). For each anchor the RPN predicts:
-- an *objectness* score (object or background, without a class);
-- a *box transform* that turns the anchor into a proposal, with the same parametrization used in R-CNN.
+- An *objectness* score (object or background, without a class).
+- A *box transform* that turns the anchor into a proposal, with the same parametrization used in R-CNN.
 
 After NMS, the best-scoring proposals (e.g. 300) go to the second stage. In training, anchors with $"IoU" > 0.7$ with a ground-truth box are positive, those below $0.3$ are negative, and the others are ignored.
 
@@ -1554,7 +1556,7 @@ At each time step:
 - *State:* $h_t$ summarizes all the words read so far.
 - *Output:* A softmax over the $K$ words of the vocabulary plus a special `<end>` token.
 
-The loss is the sum of the cross-entropies over the time steps. During training the input at each step is the *correct* previous word (*teacher forcing*); at test time it is the word generated by the model.
+The loss is the sum of the cross-entropies over the time steps. During training the input at each step is the *correct* previous word (*teacher forcing*), while at test time it is the word generated by the model.
 
 #figure(
   image("asset/computer-vision-77.png", width: 80%),
@@ -1565,8 +1567,8 @@ The loss is the sum of the cross-entropies over the time steps. During training 
 
 == Image Captioning
 The goal is to generate a short textual description of an image, by combining two networks:
-- a *CNN* pretrained on ImageNet, without its last classification layer, encodes the image into a vector $v$ (e.g. the 4096 values of the last FC layer of VGG16);
-- an *RNN* language model generates the words, *conditioned on the image*.
+- A *CNN* pretrained on ImageNet, without its last classification layer, encodes the image into a vector $v$ (e.g. the 4096 values of the last FC layer of VGG16).
+- An *RNN* language model generates the words, *conditioned on the image*.
 
 The conditioning can be an additional term in the hidden state, for instance at the first step:
 $ h_0 = tanh(W_(x h) x_0 + W_(i h) v) $
@@ -1597,8 +1599,8 @@ Always taking the most probable word (*greedy* decoding) does not guarantee the 
 *Predictive vision* aims at anticipating what will happen next. Given a scene and an observed target, humans can easily guess the most likely future. Applications include retail, sports, robotics, and autonomous driving.
 
 The task considered here is *trajectory prediction*: given the past positions of an agent, predict its future positions. Human motion depends mainly on two factors:
-- the *dynamics of the active agents*, i.e. the agent's own motion and the other agents around it;
-- the *semantics of the scene* (road, sidewalk, grass, buildings, etc.).
+- The *dynamics of the active agents*, i.e. the agent's own motion and the other agents around it.
+- The *semantics of the scene* (road, sidewalk, grass, buildings, etc.).
 
 #figure(
   image("asset/computer-vision-80.png", width: 65%),
@@ -1624,13 +1626,13 @@ Let $p_t$ be the true position, $hat(p)_t$ the predicted one, and $T$ the number
   $ "FDE" = norm(hat(p)_T - p_T)_2 $
 - *Negative Log-Likelihood (NLL):* Measures how well the ground truth fits the predicted *distribution*. It applies to probabilistic models.
 
-ADE and FDE are in meters on ETH/UCY; lower is better. FDE is usually larger than ADE, since errors accumulate over time.
+ADE and FDE are in meters on ETH/UCY, and lower is better. FDE is usually larger than ADE, since errors accumulate over time.
 
 *Multiple futures:* The future is uncertain (at a crossroads one can turn left or right), so generative models produce $K$ trajectories. They are evaluated with *$min_K$ ADE/FDE*, the error of the best one, typically with $K = 20$. This rewards diversity but says nothing about how plausible the other trajectories are, and it is not comparable with the error of a single prediction.
 
 #figure(
   image("asset/computer-vision-81.png", width: 75%),
-  caption: [ADE averages the error over all predicted steps; FDE considers only the final position.],
+  caption: [ADE averages the error over all predicted steps, while FDE considers only the final position.],
 )
 
 === Families of Approaches
@@ -1871,7 +1873,7 @@ PointNav mainly tests geometric skills, such as avoiding obstacles. ObjectNav al
 - *Success weighted by Path Length (SPL):* Measures the *efficiency* of the path by comparing it with the shortest one:
   $ "SPL" = 1/N sum_(i=1)^N S_i l_i / max(p_i, l_i) $
   where, for episode $i$, $S_i in {0, 1}$ indicates success, $l_i$ is the length of the shortest path, and $p_i$ the length of the path taken. Each episode contributes $0$ if it fails and $1$ if the path is optimal.
-- *Distance to Goal (DTG):* The final distance from the target; lower is better.
+- *Distance to Goal (DTG):* The final distance from the target (lower is better).
 
 *Example:* If the shortest path is 5 m and the agent succeeds after 10 m, the episode contributes $5 \/ 10 = 0.5$. SPL is never higher than SR.
 
@@ -1901,7 +1903,7 @@ Most agents start each episode from scratch, even in an environment they have al
 The model has three stages:
 + *Knowledge extraction:* A segmentation module detects the objects, a *state creator* summarizes the current situation, and a map builder updates the geometric map.
 + *Knowledge modeling:* An *abstract model*, a graph whose nodes are states and whose edges are actions (e.g. "turn right", "go on"), is stored together with the map.
-+ *Reasoning:* If the goal object is in the abstract model, the *model reasoner* returns its position; otherwise a *global policy* chooses where to explore. A path planner produces the actions.
++ *Reasoning:* If the goal object is in the abstract model, the *model reasoner* returns its position. Otherwise, a *global policy* chooses where to explore. A path planner produces the actions.
 
 #figure(
   image("asset/computer-vision-91.png", width: 80%),
@@ -2040,7 +2042,7 @@ ANS = VQA(question='which room is the tv located in?')
 The LLM also contributes *common sense*: to find a shower curtain, the program first looks for the bathroom.
 
 #figure(
-  image("asset/computer-vision-96.png", width: 80%),
+  image("asset/computer-vision-96.png", width: 90%),
   caption: [Program generation from in-context examples, and execution in the 3D environment.],
 )
 
@@ -2050,7 +2052,7 @@ The LLM also contributes *common sense*: to find a shower curtain, the program f
     columns: (auto, 1fr),
     align: left,
     [*Type*], [*Modules*],
-    [Navigation], [A pretrained PointNav model, used as the basic primitive to reach any point; `explore_scene`, `navigate_to`, turning and looking around],
+    [Navigation], [A pretrained PointNav model, used as the basic primitive to reach any point, plus `explore_scene`, `navigate_to`, turning and looking around],
     [Vision and language], [`detect` (open-set detector), `classify` (open-set classifier), `match` (feature matching between images), `answer` (visual question answering), `segment`, `select`],
     [Logic], [`eval` (evaluates an expression), `count` (counts detections), `is_found`, `return` (ends the episode)],
     [Map and memory], [`map` (exploration map based on VLFM) and a memory module],
