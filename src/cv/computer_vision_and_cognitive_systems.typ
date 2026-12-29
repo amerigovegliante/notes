@@ -49,7 +49,7 @@ The core goal of computer vision is to bridge the semantic gap between *pixels* 
 Digital images are represented as discrete arrays of values:
 - *Binary images:* A $p times q$ matrix where each pixel is `0` (Black) or `1` (White).
 - *Grayscale images:* A 2D matrix representing intensity, typically in $[0, 255]$.
-- *Color images:* Multi-channel arrays (e.g., three planes for R, G, B), each typically in $[0, 255]$.
+- *Color images:* Multi-channel arrays, each typically in $[0, 255]$.
 
 #figure(
   image("asset/computer-vision-1.png", width: 80%),
@@ -69,13 +69,13 @@ Beyond *RGB* (or *sRGB*, which applies a non-linear *gamma correction*), other m
 
 == Sampling and Quantization
 Digitizing a continuous image requires two steps:
-1. *Sampling:* Discretizing spatial coordinates into a finite grid of pixels. Undersampling causes artifacts (aliasing). Spatial pixel density is measured as *resolution* (e.g., *dpi*, with $72 "dpi"$ commonly referenced for screens).
-2. *Quantization:* Discretizing intensity/color values (e.g., integers in $[0, 255]$ for grayscale, or triples $[R, G, B]$ for color).
+1. *Sampling:* Discretizing spatial coordinates into a finite grid of pixels. Undersampling causes artifacts (aliasing). Spatial pixel density is measured as *resolution*.
+2. *Quantization:* Discretizing intensity/color values.
 
 == Image Histograms
 A *histogram* captures the global distribution of gray levels or RGB/BGR channel values across an image.
 - Useful for quick summary statistics (mean, standard deviation, min/max, mode).
-- *Limitations:* Discards spatial layout and is not robust to illumination changes (e.g., dark vs. reference exposure of the same scene).
+- *Limitations:* Discards spatial layout and is not robust to illumination changes.
 
 #figure(
   image("asset/computer-vision-3.png", width: 55%),
@@ -98,7 +98,7 @@ $ f(n, m) = vec(r(n, m), g(n, m), b(n, m)) $
 $ g[n, m] = cal(S)\{f[n, m]\} $
 Each output pixel is computed from a local neighborhood using weights specified by a *kernel* (or mask) $h$.
 
-*Applications:* feature extraction (edges, corners, blobs), template matching, denoising (e.g., salt-and-pepper noise), super-resolution, and in-painting.
+*Applications:* feature extraction (edges, corners, blobs), template matching, denoising, super-resolution, and in-painting.
 
 === Moving Average (Box Filter)
 Replaces each pixel with the average of its neighbors. For a $3 times 3$ window:
@@ -137,7 +137,7 @@ For finite-support inputs ($N_1 times M_1$) and kernels ($N_2 times M_2$):
 === Convolution vs. Cross-Correlation
 For discrete real-valued 2D signals, they differ only by flipping the kernel:
 - *Cross-correlation:*
-  $ (f star h)[n, m] = sum_(k, l) f[n + k, m + l] h[k, l] $
+  $ (f * h)[n, m] = sum_(k, l) f[n + k, m + l] h[k, l] $
 - *Convolution* (flip $h$ vertically and horizontally, then cross-correlate):
   $ (f * h)[n, m] = sum_(k, l) f[k, l] h[n - k, m - l] = sum_(k, l) f[n - k, m - l] h[k, l] $
 *(Symmetric kernels such as box and Gaussian filters yield identical results under both operations.)*
@@ -176,7 +176,7 @@ Different kernels produce distinct spatial transformations:
 - *Identity filter:* Leaves the image unchanged:
   $ h_"id" = mat(0, 0, 0; 0, 1, 0; 0, 0, 0) $
 
-- *Shift filter:* Translates the image (e.g., shifting right by 1 pixel):
+- *Shift filter:* Translates the image:
   $ h_"shift" = mat(0, 0, 0; 0, 0, 1; 0, 0, 0) $
 
 - *Unsharp Masking / Sharpening:* Subtracting a smoothed image from the original isolates high-frequency *details* ($f - f_"smooth"$). Adding a scaled version of these details back to the original sharpens the image ($f + alpha (f - f_"smooth")$). In a single $3 times 3$ kernel (which sums to $1$):
@@ -196,7 +196,7 @@ Edges in an image typically arise from four physical phenomena:
 
 1. *Depth discontinuity:* Object boundaries against a background.
 
-2. *Surface orientation discontinuity:* Changes in 3D surface normal / shape (e.g., corners of a building).
+2. *Surface orientation discontinuity:* Changes in 3D surface normal / shape.
 
 3. *Reflectance / surface color discontinuity:* Changes in material or surface markings.
 
@@ -225,7 +225,7 @@ $ nabla f(x, y) = vec((partial f) / (partial x), (partial f) / (partial y)) = ve
   $ theta = tan^(-1)(((partial f) / (partial y)) / ((partial f) / (partial x))) $
   The gradient is *perpendicular* to the edge.
 
-In 2D, horizontal and vertical derivatives can be combined with local smoothing (e.g., Prewitt-like filters):
+In 2D, horizontal and vertical derivatives can be combined with local smoothing:
 $ h_y = 1/3 mat(1, 1, 1; 0, 0, 0; -1, -1, -1), quad h_x = 1/3 mat(1, 0, -1; 1, 0, -1; 1, 0, -1) $
 Both are written for convolution, though with cross-correlation the signs are inverted.
 
@@ -358,13 +358,13 @@ Given a keypoint and its scale $sigma$ from the blurred image $L(x, y, sigma)$:
 )
 
 === Matching and Geometric Verification
-- *Descriptor matching:* Compare descriptors using Euclidean distance. Lowe's *nearest-neighbor distance ratio* (closest / second-closest) is far more reliable than the raw distance alone. A match is accepted only if the ratio is below a threshold (e.g., $0.8$). A ratio close to $1$ means that the two best candidates are almost equally similar, so the match is ambiguous.
+- *Descriptor matching:* Compare descriptors using Euclidean distance. Lowe's *nearest-neighbor distance ratio* (closest / second-closest) is far more reliable than the raw distance alone. A match is accepted only if the ratio is below a threshold. A ratio close to $1$ means that the two best candidates are almost equally similar, so the match is ambiguous.
 
 - *End-to-end pipeline:*
-  + Detect keypoints.
-  + Build descriptors.
-  + Match features.
-  + Align/fit transformation.
+  + _Detect keypoints._
+  + _Build descriptors._
+  + _Match features._
+  + _Align/fit transformation._
 
 - *RANSAC (geometric verification):* Given $M$ tentative matches, repeatedly sample a minimal subset to estimate the transformation $x' = A x + T$, count compatible inliers, and return $(A^*, T^*)$ with the largest inlier set to reject outliers.
 
@@ -423,7 +423,7 @@ To move beyond raw-pixel $k$-NN, we have three complementary directions:
 
 2. Using better *similarity/distance functions* between representations.
 
-3. Adopting stronger *classifiers* (e.g., parametric or margin-based models such as SVMs).
+3. Adopting stronger *classifiers*.
 
 == The Bag of (Visual) Words (BoW) Model
 
@@ -440,7 +440,7 @@ Applied to vision, an image is treated as a "document" composed of local *visual
 
 1. *Feature Extraction (Sampling) and Description:* Extract local patches from a collection of images and compute descriptors (commonly 128-D SIFT). Two main sampling strategies are:
 
-   - *Sparse keypoint detection:* Interest-point detectors (e.g., DoG, Harris, MSER) focus on salient corners/blobs, reducing background dominance and improving repeatability.
+   - *Sparse keypoint detection:* Interest-point detectors focus on salient corners/blobs, reducing background dominance and improving repeatability.
 
    - *Dense sampling:* Grid or random sampling extracts descriptors uniformly across the image (including smooth or textured regions), often advantageous for scene classification and spatial pyramids.
 
@@ -484,7 +484,7 @@ Combined with term frequency (TF) in an image, the weight of word $j$ is $"TF"(j
 == Spatial Pyramids (Spatial Pyramid Matching)
 Because standard BoW is globally orderless, two images with identical patch counts, yet completely implausible layouts, can appear similar. *Spatial pyramids* reintroduce coarse-to-fine geometric context while retaining invariance to small local deformations.
 
-The method partitions the image into a hierarchy of spatial grids (e.g., a $1 times 1$ global image at level $0$, $2 times 2$ quadrants at level $1$, $4 times 4$ cells at level $2$, and so on), computes a *locally orderless* BoW histogram inside each cell, and concatenates the histograms across levels into a spatially aware image representation. In a pyramid formulation, each successive refinement splits regions into finer sub-cells (quartering area per 2D subdivision), capturing both global composition and regional co-occurrence.
+The method partitions the image into a hierarchy of spatial grids, computes a *locally orderless* BoW histogram inside each cell, and concatenates the histograms across levels into a spatially aware image representation. In a pyramid formulation, each successive refinement splits regions into finer sub-cells (quartering area per 2D subdivision), capturing both global composition and regional co-occurrence.
 
 Empirical results reported on *Caltech-101* (30 training images per class) illustrate both the value of stronger local features and the gain from spatial hierarchy:
 
@@ -988,7 +988,7 @@ A deeper model can *emulate* a shallower one: copy the layers of the shallower m
 - *Hypothesis:* This is an *optimization problem*. Deeper models are harder to optimize, and in particular they do not learn the identity functions needed to emulate shallow models.
 - *Solution:* Change the network so that learning identity functions with extra layers is easy.
 
-*Degradation is not overfitting:* He et al. trained plain networks with 20 and 56 layers on CIFAR-10. The 56-layer one had higher *test* error and also higher *training* error. Overfitting would show low training error, so the deeper model was failing to optimize. The plain networks used BatchNorm, so the authors argue that vanishing gradients are unlikely to be the cause.
+*Degradation is not overfitting:* Plain networks with 20 and 56 layers have been traine on CIFAR-10. The 56-layer one had higher *test* error and also higher *training* error. Overfitting would show low training error, so the deeper model was failing to optimize. The plain networks used BatchNorm, so the authors argue that vanishing gradients are unlikely to be the cause.
 
 === Residual Blocks
 A *plain block* must learn the desired mapping $H(bold(x))$ directly. A *residual block* adds an additive *shortcut* and learns only the difference from the input:
@@ -1084,7 +1084,7 @@ The comparison by Canziani, Culurciello and Paszke plots top-1 accuracy against 
     [Retrieval], [Finds similar images, typically by comparing CNN features],
     [Detection], [Locates each object with a bounding box and a class],
     [Segmentation], [Assigns a class to every pixel],
-    [Captioning], [Generates a sentence: a CNN encodes the image and an RNN produces the words (e.g. "black and white dog jumps over bar")],
+    [Captioning], [Generates a sentence: a CNN encodes the image and an RNN produces the words],
     [Video understanding], [Recognizes actions. The two-stream model combines a _spatial_ ConvNet on a single frame with a _temporal_ ConvNet on multi-frame optical flow, fusing their class scores. ActivityNet is a reference dataset],
   ),
   caption: [Computer vision tasks based on CNNs.],
@@ -1098,7 +1098,7 @@ The comparison by Canziani, Culurciello and Paszke plots top-1 accuracy against 
 Notable applications:
 - *Intelligent transportation:* Traffic sign recognition, detection of cars and pedestrians.
 - *Style transfer:* Rendering a photograph in the style of a painting. The network weights are fixed and the optimization acts on the pixels.
-- *Monitoring environmental changes:* Estimates from satellite images, e.g. maps of daily per capita expenditure in African countries.
+- *Monitoring environmental changes:* Estimates from satellite images.
 - *Medical imaging / healthcare:* Classification of benign and malignant skin lesions (epidermal, melanocytic, dermoscopy).
 
 #figure(
@@ -1111,7 +1111,7 @@ Training a CNN from scratch needs a lot of data. *Transfer learning* starts from
 
 + *Train on ImageNet* (or download a pretrained model).
 + *Small dataset:* Replace the last layer (FC-1000) with a new *FC-K*, reinitialize it and train *only that layer*. Freeze everything else. The CNN acts as a fixed feature extractor.
-+ *Bigger dataset:* Replace the last layer and train *more of the top layers* (e.g. all the FC layers), freezing the convolutional part.
++ *Bigger dataset:* Replace the last layer and train *more of the top layers*, freezing the convolutional part.
 
 #figure(
   image("asset/computer-vision-52.png", width: 80%),
@@ -1138,7 +1138,7 @@ Transfer works because layers near the input are *more generic* (edges, colors) 
 )
 
 *Practical advice:*
-- Use a *smaller learning rate* for pretrained layers (e.g. 1/10 of the original), since their weights are already good. The new layer can use a higher one.
+- Use a *smaller learning rate* for pretrained layers, since their weights are already good. The new layer can use a higher one.
 - Train the new layer first, then unfreeze the others. Otherwise the large initial gradients of a random classifier can damage the pretrained features.
 - Apply the *same preprocessing* used in pretraining (input size, mean and standard deviation).
 - Frozen BatchNorm layers should usually stay in evaluation mode, or their running statistics will drift.
@@ -1178,12 +1178,12 @@ Mirror the image left to right. The label is unchanged and the dataset is effect
 )
 
 === Random Crops and Scales
-*Training* (e.g. ResNet):
+*Training*:
 + Pick a random $L$ in the range $[256, 480]$.
 + Resize the training image so that its short side is $L$.
 + Sample a random $224 times 224$ patch.
 
-*Testing* (e.g. ResNet), averaging the predictions over a fixed set of crops:
+*Testing*, averaging the predictions over a fixed set of crops:
 + Resize the image at 5 scales: $\{224, 256, 384, 480, 640\}$.
 + For each size, use ten $224 times 224$ crops: 4 corners + center, plus their horizontal flips.
 
@@ -1239,7 +1239,7 @@ Image classification assigns one label to the whole image and says nothing about
 )
 
 == Semantic Segmentation
-The goal is to *label each pixel* with a class (e.g. grass, cat, tree, sky). Instances are not differentiated: two adjacent cows form a single "cow" region.
+The goal is to *label each pixel* with a class. Instances are not differentiated: two adjacent cows form a single "cow" region.
 
 === Sliding Window Approach
 For each pixel, extract the patch around it and classify the *center pixel* with a CNN. This is *very inefficient*: neighboring patches overlap almost completely, but their shared features are recomputed every time.
@@ -1287,7 +1287,7 @@ where only the two closest neighbors along each axis have non-zero weight.
 Object detection means *recognizing* and *localizing* generic objects of various categories. The main challenges are illumination, viewpoint, deformations, and intra-class variability.
 
 === Detecting a Single Object
-With a single object, localization can be treated as a *regression problem*. A CNN pretrained on ImageNet produces a feature vector (e.g. 4096 values), which feeds two branches:
+With a single object, localization can be treated as a *regression problem*. A CNN pretrained on ImageNet produces a feature vector, which feeds two branches:
 - *"What":* A fully connected layer ($4096 arrow 1000$) gives the class scores, trained with a softmax loss.
 - *"Where":* A fully connected layer ($4096 arrow 4$) gives the box coordinates $(x, y, w, h)$, trained with an L2 loss against the ground-truth box.
 
@@ -1329,7 +1329,7 @@ R-CNN combines region proposals with a CNN classifier:
 + Warp each region to a fixed size ($224 times 224$).
 + Run *each region independently* through the CNN.
 + For each region, predict the class scores and a bounding box correction.
-+ Use the scores to select which proposals to output, e.g. with a threshold on the background or per-class score, or by keeping the top $K$ proposals.
++ Use the scores to select which proposals to output.
 
 #figure(
   image("asset/computer-vision-66.png", width: 80%),
@@ -1348,7 +1348,7 @@ $ b_x &= p_x + p_w t_x, quad & b_y &= p_y + p_h t_y \
 === Non-Maximum Suppression (NMS)
 Detectors usually return several overlapping boxes for the same object. NMS removes the duplicates, separately for each class:
 + Select the box with the highest score and keep it.
-+ Discard the remaining boxes whose overlap (IoU, defined below) with it exceeds a threshold, e.g. $0.5$.
++ Discard the remaining boxes whose overlap (IoU, defined below) with it exceeds a threshold.
 + Repeat with the boxes that are left.
 
 Its weakness is crowded scenes, where it can delete correct boxes of distinct objects that overlap heavily.
@@ -1370,10 +1370,10 @@ Most of the computation is in the backbone, so it is *shared* among overlapping 
 The per-region network needs inputs of fixed size, while proposals have any size. *RoI pooling* works as follows:
 + *Project* the proposal onto the feature map.
 + *Snap* it to the grid cells.
-+ *Divide* it into a grid of roughly equal subregions (e.g. $2 times 2$, in practice $7 times 7$).
++ *Divide* it into a grid of roughly equal subregions.
 + Apply *max pooling* inside each subregion.
 
-The output always has the same size, e.g. $512 times 7 times 7$, whatever the size of the proposal. The operation is differentiable with respect to the features, so the backbone can be trained together with the rest.
+The output always has the same size, whatever the size of the proposal. The operation is differentiable with respect to the features, so the backbone can be trained together with the rest.
 
 #figure(
   image("asset/computer-vision-68.png", width: 80%),
@@ -1389,7 +1389,7 @@ In Fast R-CNN the proposal method, which runs on CPU, becomes the bottleneck. Fa
 - An *objectness* score (object or background, without a class).
 - A *box transform* that turns the anchor into a proposal, with the same parametrization used in R-CNN.
 
-After NMS, the best-scoring proposals (e.g. 300) go to the second stage. In training, anchors with $"IoU" > 0.7$ with a ground-truth box are positive, those below $0.3$ are negative, and the others are ignored.
+After NMS, the best-scoring proposals go to the second stage. In training, anchors with $"IoU" > 0.7$ with a ground-truth box are positive, those below $0.3$ are negative, and the others are ignored.
 
 The network is trained with *four losses*: classification and box regression for the RPN, and classification and box regression for the final output.
 
@@ -1465,11 +1465,11 @@ Instance segmentation *detects all objects* in the image and *identifies the pix
 
 === Mask R-CNN
 Mask R-CNN extends Faster R-CNN with a third branch, *mask prediction*, in parallel with classification and box regression. For each RoI:
-+ *RoI Align* extracts aligned features, e.g. $256 times 14 times 14$.
++ *RoI Align* extracts aligned features.
 + The *box branch* predicts $C$ classification scores and $4 dot C$ box coordinates (one box per class).
 + The *mask branch*, a small fully convolutional network, predicts a $28 times 28$ mask for each of the $C$ classes, i.e. a $C times 28 times 28$ output.
 
-At test time only the mask of the predicted class is kept. It is resized to the box and thresholded (e.g. at $0.5$) to obtain a binary mask.
+At test time only the mask of the predicted class is kept. It is resized to the box and thresholded to obtain a binary mask.
 
 #figure(
   image("asset/computer-vision-74.png", width: 80%),
@@ -1552,7 +1552,7 @@ A language model estimates the probability of the *next word given the previous 
 - $P("mat" | "<start>, cat, sat, on")$
 
 At each time step:
-- *Input:* The current word, encoded as a vector (e.g. 300-dimensional).
+- *Input:* The current word, encoded as a vector.
 - *State:* $h_t$ summarizes all the words read so far.
 - *Output:* A softmax over the $K$ words of the vocabulary plus a special `<end>` token.
 
@@ -1567,7 +1567,7 @@ The loss is the sum of the cross-entropies over the time steps. During training 
 
 == Image Captioning
 The goal is to generate a short textual description of an image, by combining two networks:
-- A *CNN* pretrained on ImageNet, without its last classification layer, encodes the image into a vector $v$ (e.g. the 4096 values of the last FC layer of VGG16).
+- A *CNN* pretrained on ImageNet, without its last classification layer, encodes the image into a vector $v$.
 - An *RNN* language model generates the words, *conditioned on the image*.
 
 The conditioning can be an additional term in the hidden state, for instance at the first step:
@@ -1575,7 +1575,7 @@ $ h_0 = tanh(W_(x h) x_0 + W_(i h) v) $
 
 *Generation at test time:*
 + Give the `<start>` token as input, with the state conditioned on the image.
-+ *Sample* a word from the output distribution (e.g. "straw").
++ *Sample* a word from the output distribution.
 + Use the sampled word as the next input and repeat ("hat").
 + Stop when `<end>` is sampled.
 
@@ -1640,7 +1640,7 @@ ADE and FDE are in meters on ETH/UCY, and lower is better. FDE is usually larger
 - *Current paradigm:* Deep neural networks (LSTMs, generative models, Transformers) that learn the dynamics from data.
 
 == Navigation Maps and Knowledge Transfer
-This approach (Ballan et al., ECCV 2016) combines a simple motion model with statistics about how agents use the scene.
+This approach combines a simple motion model with statistics about how agents use the scene.
 
 === Navigation Map
 The scene is divided into patches. For each patch, and for each class of agent (pedestrian, cyclist), the *navigation map* $M$ stores handcrafted statistics from the training trajectories:
@@ -1766,7 +1766,7 @@ Unlike an LSTM, which compresses the past into one state, self-attention accesse
 + One or more goals are *sampled* from the map.
 + Each goal is given to the backbone, which generates a trajectory toward it.
 
-The probability map can have several peaks, e.g. one for each exit of a crossroads, so sampling different goals gives distinct and plausible futures. Training combines two losses, $cal(L)_"goal"$ on the probability map and $cal(L)_"traj"$ on the predicted trajectory.
+The probability map can have several peaks so sampling different goals gives distinct and plausible futures. Training combines two losses, $cal(L)_"goal"$ on the probability map and $cal(L)_"traj"$ on the predicted trajectory.
 
 #figure(
   image("asset/computer-vision-87.png", width: 90%),
@@ -1809,7 +1809,7 @@ EPIC-KITCHENS is a common benchmark for anticipation, with 55 hours of video and
 == From Passive to Embodied Vision
 In the traditional setting, a model receives images or videos and performs classification or regression. This is a *passive* scenario: the model extracts information from samples chosen by someone else.
 
-This approach suffers from the *long tail* of real data: a few objects appear very often (e.g. cats), while most appear rarely, so labeled examples for every category are hard to collect. Humans and animals instead learn perception *by acting and moving* in the world.
+This approach suffers from the *long tail* of real data: a few objects appear very often, while most appear rarely, so labeled examples for every category are hard to collect. Humans and animals instead learn perception *by acting and moving* in the world.
 
 *Embodied AI* follows the same paradigm of *learning through interaction*:
 - It is not just a model, but an *agent* that exists in a "physical" space, real or simulated.
@@ -1837,7 +1837,7 @@ Training on real robots is slow, expensive, and risky, so agents are trained in 
 Transferring an agent from simulation to a real robot (*sim-to-real*) remains difficult, because of noisy sensors and imprecise movements.
 
 === Episodes and Actions
-An *episode* is a sequence of actions (e.g. at most 500) concluded by `STOP`. A *step* is a single action:
+An *episode* is a sequence of actions concluded by `STOP`. A *step* is a single action:
 - `MOVE_FORWARD` by 25 cm
 - `TURN_LEFT` by 30°
 - `TURN_RIGHT` by 30°
@@ -1896,13 +1896,13 @@ Learning is limited to deciding *where* to go, while planning handles *how*. Thi
 *Allocentric semantic maps:* A related approach learns the map *end-to-end*. Features extracted from the *egocentric* views (what the agent sees) are projected into a spatial memory, which is decoded into an *allocentric* (top-down, independent of the agent's position) segmentation. Maps are saved and reused for ObjectNav.
 
 === Reusing Knowledge Across Episodes
-Most agents start each episode from scratch, even in an environment they have already visited. This approach (Campari et al., CVPR 2022) builds a *reusable knowledge base*, combining semantic information, common-sense priors, and previously acquired knowledge:
+Most agents start each episode from scratch, even in an environment they have already visited. This approach builds a *reusable knowledge base*, combining semantic information, common-sense priors, and previously acquired knowledge:
 - *New environment:* Explore it and build the knowledge base.
 - *Known environment:* Use the knowledge base to go directly to the target.
 
 The model has three stages:
 + *Knowledge extraction:* A segmentation module detects the objects, a *state creator* summarizes the current situation, and a map builder updates the geometric map.
-+ *Knowledge modeling:* An *abstract model*, a graph whose nodes are states and whose edges are actions (e.g. "turn right", "go on"), is stored together with the map.
++ *Knowledge modeling:* An *abstract model*, a graph whose nodes are states and whose edges are actions, is stored together with the map.
 + *Reasoning:* If the goal object is in the abstract model, the *model reasoner* returns its position. Otherwise, a *global policy* chooses where to explore. A path planner produces the actions.
 
 #figure(
@@ -1929,8 +1929,8 @@ The previous scenarios are *static*. Real robots share the space with people, so
 *Baseline:* A recurrent policy receiving only depth, GPS, and compass. It has *no explicit social information*, so any behavior toward people must emerge from the reward alone.
 
 === Proximity-Aware Tasks
-The idea (Cancelli et al., ICCV 2023) is to teach the agent to *predict where people are and will be*, through auxiliary tasks trained together with the policy. Two *social features* are computed by the simulator:
-- *Risk value (short range):* A scalar based on the distance $d_t$ from the *closest* person. It is $0$ beyond $k$ meters and $1$ at the moment of collision, e.g.
+The idea is to teach the agent to *predict where people are and will be*, through auxiliary tasks trained together with the policy. Two *social features* are computed by the simulator:
+- *Risk value (short range):* A scalar based on the distance $d_t$ from the *closest* person. It is $0$ beyond $k$ meters and $1$ at the moment of collision
   $ r_t = max(0, 1 - d_t / k) $
 - *Proximity compass (long range):* The space around the agent is divided into *sectors*, each with a value indicating how close the nearest person in that direction is. It encodes both distance and direction.
 
@@ -2009,7 +2009,7 @@ At blind corners the best model generally keeps a larger distance than the basel
 *Following work:* A two-stage method first trains the policy using the true human trajectories, encoded in a latent vector $z$. It then learns to *infer $z$ from the history* of the agent's own perceptions and actions, so that human trajectories are not needed at test time.
 
 == TANGO: Training-Free Agents for Open-World Tasks
-The previous agents are trained for one task. TANGO (Ziliotto et al., CVPR 2025) handles *many tasks without task-specific training*, by using a *Large Language Model* (LLM) to combine existing modules.
+The previous agents are trained for one task. TANGO handles *many tasks without task-specific training*, by using a *Large Language Model* (LLM) to combine existing modules.
 
 === Visual Programming
 The idea comes from *VisProg* and *ViperGPT*, which answer complex questions about images. An LLM does not answer directly but *writes a program* that calls vision modules (detector, VQA, classifier), and the program is then executed. The advantages are:
@@ -2028,7 +2028,7 @@ TANGO extends the approach from single images to an agent that *moves* in a 3D e
 + The LLM (GPT-3.5) receives the user request and a few *in-context examples* (about 10) of instructions with their programs.
 + It generates a new program as a *planner*.
 + A *program interpreter* parses the program and runs it step by step.
-+ The resulting actions are executed in the environment (e.g. Habitat).
++ The resulting actions are executed in the environment.
 
 For the question "Where is the TV located?", the program is similar to:
 ```python
@@ -2124,7 +2124,7 @@ Because the system is modular, failures can be traced back to a component:
 - Memory is essential for sequential tasks.
 
 == Open Directions
-- *Long-tail objects:* Text alone encodes rare objects poorly. IMPRINT enriches the query with *images* of the object (e.g. from a web search), giving richer features for matching.
+- *Long-tail objects:* Text alone encodes rare objects poorly. IMPRINT enriches the query with *images* of the object, giving richer features for matching.
 - *Personalization:* Requests may refer to a specific person's belongings, such as "find Lily's backpack". Personal-3D is a benchmark for agents that must link objects to people through a description of the scene.
 - *Vision-and-language navigation:* Extending these systems to long and detailed instructions.
 
