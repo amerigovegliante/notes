@@ -641,7 +641,7 @@ def rbfs(problem, node, f_limit):
 ```
 
 #figure(
-  image("asset/artificial-intelligence-22.png", width: 70%),
+  image("asset/artificial-intelligence-22.png", width: 90%),
   caption: [
     RBFS example
   ],
@@ -674,14 +674,14 @@ It behaves just like A\* but to proceed it needs to remove from the queue an old
 - The parent node will eventually be expanded when all the other paths are worse.
 
 #figure(
-  image("asset/artificial-intelligence-23.png", width: 60%),
+  image("asset/artificial-intelligence-23.png", width: 80%),
   caption: [
     Simplified MA\* example 1
   ],
 )
 
 #figure(
-  image("asset/artificial-intelligence-24.png", width: 60%),
+  image("asset/artificial-intelligence-24.png", width: 80%),
   caption: [
     Simplified MA\* example 2
   ],
@@ -707,7 +707,7 @@ $ "Cost"_"Relaxed" <= "Cost"_"Real" $
 - *Example: Travelling Salesman Problem*: We need to find the shortest tour visiting all cities exactly once.
 
 #figure(
-  image("asset/artificial-intelligence-25.png", width: 60%),
+  image("asset/artificial-intelligence-25.png", width: 70%),
   caption: [
     Traveling Salesman Problem example
   ],
@@ -891,7 +891,7 @@ def reproduce(parent1, parent2):
     return parent1[:c] + parent2[c:]
 ```
 #figure(
-  image("asset/artificial-intelligence-26.png", width: 75%),
+  image("asset/artificial-intelligence-26.png", width: 85%),
   caption: [
     Genetic Algorithm example
   ],
@@ -937,7 +937,7 @@ def gradient_descent(initial_state, learning_rate=0.05, max_iterations=100, tole
 ```
 
 #figure(
-  image("asset/artificial-intelligence-27.png", width: 60%),
+  image("asset/artificial-intelligence-27.png", width: 70%),
   caption: [
     Gradient descent example graph
   ],
@@ -1036,7 +1036,7 @@ It is used when standard hill-climbing is trapped locally and random restarts ca
     - The probability to go towards the goal is half than the probability to go back.
 
 #figure(
-  image("asset/artificial-intelligence-29.png", width: 60%),
+  image("asset/artificial-intelligence-29.png", width: 80%),
   caption: [
     Random Walk schema
   ],
@@ -1110,7 +1110,7 @@ class LRTASearchAgent:
 This type of search algorithms that involves competitive scenarios like, notably zero sum games like chess, checkers and more, the agent will always assume that its opponent will play optimally to maximize its advantage
 
 #figure(
-  image("asset/artificial-intelligence-30.png", width: 65%),
+  image("asset/artificial-intelligence-30.png", width: 85%),
   caption: [
     Game Tree example
   ]
@@ -1161,7 +1161,7 @@ def min_value(game, state):
 ```
 
 #figure(
-  image("asset/artificial-intelligence-31.png", width: 90%),
+  image("asset/artificial-intelligence-31.png", width: 100%),
   caption: [
     Minimax game tree example with three players
   ]
@@ -1205,7 +1205,7 @@ def min_value(game, state):
   - *Best Case Scenario*: We assume "perfect order"
 
   #figure(
-    image("asset/artificial-intelligence-32.png", width: 70%),
+    image("asset/artificial-intelligence-32.png", width: 80%),
     caption: [
       Game tree with perfect order example
     ]
@@ -1236,7 +1236,7 @@ def min_value(game, state):
 _What happens in non-deterministic games?_ The algorithm structure stays the same but we introduce a chance layer in the game tree.
 
 #figure(
-  image("asset/artificial-intelligence-33.png", width: 65%),
+  image("asset/artificial-intelligence-33.png", width: 75%),
   caption: [
     Backgammon game tree example
   ]
@@ -1396,7 +1396,7 @@ $
 - *Models*: It's a way logicians usually think in terms of, meaning that they are structured worlds with respect to which truth can be evaluated. In fact we say: $ m "is a model of a sentence" alpha "if" alpha "is true in" m $ And $M(alpha)$ is the set of all models of $alpha$. \ Also we have that: $ "KB" models alpha <==> M("KB")subset.eq M(alpha) $
 
 #figure(
-  image("asset/artificial-intelligence-35.png", width: 80%),
+  image("asset/artificial-intelligence-35.png", width: 90%),
   caption: [
     Models example
   ]
@@ -1429,7 +1429,7 @@ It's a classic environment used to test logical agents: a cave made of a $4 time
     - _Glitter_: In the square of the gold.
 
 #figure(
-  image("asset/artificial-intelligence-37.png", width: 45%),
+  image("asset/artificial-intelligence-37.png", width: 55%),
   caption: [
     Wumpus world example
   ],
@@ -1452,14 +1452,14 @@ It's a classic environment used to test logical agents: a cave made of a $4 time
   + _The agent moves to $[2,2]$ and then to $[2,3]$_, where it perceives the glitter and grabs the gold.
 
 #figure(
-  image("asset/artificial-intelligence-38.png", width: 75%),
+  image("asset/artificial-intelligence-38.png", width: 80%),
   caption: [
     Initial situation (left), and after moving to $[2,1]$ and perceiving a breeze (right)
   ],
 )
 
 #figure(
-  image("asset/artificial-intelligence-39.png", width: 75%),
+  image("asset/artificial-intelligence-39.png", width: 80%),
   caption: [
     After perceiving a stench in $[1,2]$ (left), and after reaching the gold in $[2,3]$ (right)
   ],
@@ -1471,7 +1471,7 @@ It's a classic environment used to test logical agents: a cave made of a $4 time
   - $alpha_2$ = "no pit in $[2,2]$" is false in some models of the KB, so $"KB" tack.r.double.not alpha_2$. The agent can't conclude that there is no pit, #underline()[nor that there is one].
 
 #figure(
-  image("asset/artificial-intelligence-40.png", width: 80%),
+  image("asset/artificial-intelligence-40.png", width: 100%),
   caption: [
     Models of the KB (solid line) compared with the models of $alpha_1$ and $alpha_2$ (dotted line)
   ],
@@ -1604,7 +1604,7 @@ def pl_fc_entails(kb, q):
 The KB can be represented as an *AND-OR graph*: the edges joined by an arc are the premises of a single rule and they must be #underline()[all] true (AND), while separate groups of edges that enter the same symbol are alternatives (OR).
 
 #figure(
-  image("asset/artificial-intelligence-41.png", width: 30%),
+  image("asset/artificial-intelligence-41.png", width: 50%),
   caption: [
     AND-OR graph of the KB
   ],
@@ -1633,7 +1633,7 @@ The KB can be represented as an *AND-OR graph*: the edges joined by an arc are t
 $L$ is added a second time by the rule $A and P => L$, but it would be ignored because it's already in the ``` inferred``` set. This is what prevents infinite loops.
 
 #figure(
-  image("asset/artificial-intelligence-42.png", width: 80%),
+  image("asset/artificial-intelligence-42.png", width: 90%),
   caption: [
     Forward chaining on the AND-OR graph, where the numbers are the counters
   ],
@@ -1696,7 +1696,7 @@ def pl_bc_entails(kb, q, proved, stack=()):
   + $L$ and $M$ prove $P$, and $P$ proves $Q$.
 
 #figure(
-  image("asset/artificial-intelligence-43.png", width: 90%),
+  image("asset/artificial-intelligence-43.png", width: 100%),
   caption: [
     Backward chaining on the AND-OR graph, where the goals are green and the proved symbols are red
   ],
@@ -1947,7 +1947,7 @@ A sentence is true with respect to a *model* and an *interpretation*:
   If $"Richard"$ refers to $R$, $"John"$ to $J$ and $"Brother"$ to the relation _brother_, then $"Brother"("Richard", "John")$ is true, because the pair $(R, J)$ is in the relation. With a different interpretation the same sentence could be false.
 
 #figure(
-  image("asset/artificial-intelligence-45.png", width: 45%),
+  image("asset/artificial-intelligence-45.png", width: 70%),
   caption: [
     Model for FOL example
   ],
@@ -1956,7 +1956,7 @@ A sentence is true with respect to a *model* and an *interpretation*:
 - _Can we check the entailment by enumerating the models, as in propositional logic?_ In theory we can list them: for each number of objects $n$ from 1 to $infinity$, for each predicate, for each possible relation on $n$ objects, for each constant, for each object it can refer to... \ In practice it's impossible, because the domain can have #underline()[any] number of objects and the models are *infinite*. Even with a fixed $n$ they grow very quickly: a predicate with $k$ arguments has $2^(n^k)$ possible relations. With 2 constants, 1 binary predicate and only 2 objects there are already $2^4 dot 2^2 = 64$ models.
 
 #figure(
-  image("asset/artificial-intelligence-46.png", width: 75%),
+  image("asset/artificial-intelligence-46.png", width: 85%),
   caption: [
     Some of the models for a language with two constants and one binary relation
   ],
@@ -2251,7 +2251,7 @@ A sentence is not new if it's only a *renaming* of a known one: $"Likes"(x, "Ice
   + _Second iteration_: The crime rule is now satisfied with ${x \/"West", y \/ M_1, z \/"Nono"}$, so we get $"Criminal"("West")$.
 
 #figure(
-  image("asset/artificial-intelligence-47.png", width: 65%),
+  image("asset/artificial-intelligence-47.png", width: 95%),
   caption: [
     Forward chaining proof
   ],
@@ -2325,7 +2325,7 @@ The functions are *generators*: a query can have more than one answer (e.g. $"Mi
 When a variable gets a value, that value is also applied to the following premises: after proving $"Weapon"(M_1)$, the next goal is $"Sells"("West", M_1, z)$ and not $"Sells"("West", y, z)$.
 
 #figure(
-  image("asset/artificial-intelligence-48.png", width: 65%),
+  image("asset/artificial-intelligence-48.png", width: 95%),
   caption: [
     Backward chaining proof tree, read depth-first from left to right
   ],
@@ -2482,7 +2482,7 @@ $D$ has two positive literals, so it's not a Horn clause and we couldn't use the
   - _In words_: Let's suppose that Curiosity didn't kill Tuna. Then Jack did. Tuna is a cat and therefore an animal, so Jack killed an animal and no one loves him. But Jack loves all animals, so someone loves him. This is a contradiction, so #underline()[Curiosity killed the cat].
 
 #figure(
-  image("asset/artificial-intelligence-50.png", width: 90%),
+  image("asset/artificial-intelligence-50.png", width: 100%),
   caption: [
     Resolution proof that Curiosity killed the cat
   ],
@@ -2758,7 +2758,7 @@ It's obtained from the two forms of the product rule. $ P(a | b) = frac(P(b | a)
 Let's go back to the wumpus world. The agent has visited $[1,1]$, $[1,2]$ and $[2,1]$, and it perceived a breeze in the last two. The next squares it can reach are $[1,3]$, $[2,2]$ and $[3,1]$, and #underline()[each of them could contain a pit]. Logic can't say anything more, so the agent would have to choose at random. With probability instead we can find out which square is the least dangerous.
 
 #figure(
-  image("asset/artificial-intelligence-54.png", width: 30%),
+  image("asset/artificial-intelligence-54.png", width: 35%),
   caption: [
     Situation of the agent, where the yellow squares are the reachable ones
   ],
@@ -2778,7 +2778,7 @@ Let's go back to the wumpus world. The agent has visited $[1,1]$, $[1,2]$ and $[
 - *Using Conditional Independence*: The breezes depend only on the squares #underline()[adjacent] to the visited ones. We divide the unknown squares into *fringe* (${P_(2,2), P_(3,1)}$) and *other* (the remaining 10). Given the fringe, the known squares and $P_(1,3)$, the observations are conditionally independent of the other squares: $ bold(P)(b | P_(1,3), "known", "fringe", "other") = bold(P)(b | P_(1,3), "known", "fringe") $
 
 #figure(
-  image("asset/artificial-intelligence-55.png", width: 35%),
+  image("asset/artificial-intelligence-55.png", width: 45%),
   caption: [
     Division of the squares
   ],
@@ -2810,7 +2810,7 @@ $ bold(P)(P_(1,3) | "known", b) & = alpha' (0.2 dot (0.04 + 0.16 + 0.16), quad 0
   With the same procedure $bold(P)(P_(2,2) | "known", b) approx (0.86, 0.14)$, and by symmetry $[3,1]$ has the same probability as $[1,3]$. The agent should therefore #underline()[avoid $[2,2]$]: a single pit there explains both breezes, so it's by far the most dangerous square.
 
 #figure(
-  image("asset/artificial-intelligence-56.png", width: 75%),
+  image("asset/artificial-intelligence-56.png", width: 100%),
   caption: [
     Consistent configurations with a pit in $[1,3]$ (left), and without it (right)
   ],
@@ -2905,7 +2905,7 @@ def enumerate_all(variables, e, bn):                # Parents before children
     - #underline()[*EXAMPLE*]: Let's consider the formula $ (A or B or C) and (C or D or not A) and (B or C or not D) $ We build a network where the symbols are nodes without parents with probability $0.5$, each clause is a node whose parents are its symbols, and a final node is the AND of the clauses. Each of the $2^4 = 16$ assignments has probability $1 \/ 16$, so: $ P("AND" = "true") = frac("number of models", 16) = frac(11, 16) $ The formula is satisfiable if and only if this probability is greater than 0.
 
 #figure(
-  image("asset/artificial-intelligence-58.png", width: 50%),
+  image("asset/artificial-intelligence-58.png", width: 70%),
   caption: [
     Reduction of a 3SAT formula to a Bayesian network
   ],
@@ -3021,7 +3021,7 @@ Each unit computes a weighted sum of its inputs and then applies an *activation 
 - *Sigmoidal Unit*: It's a "smooth" version of the threshold, and it's differentiable. $ sigma("net") = frac(1, 1 + e^(-"net")) in (0,1) quad quad quad sigma'("net") = sigma("net")(1 - sigma("net")) $
 
 #figure(
-  image("asset/artificial-intelligence-59.png", width: 90%),
+  image("asset/artificial-intelligence-59.png", width: 100%),
   caption: [
     Hard-threshold unit (left) and sigmoidal unit (right)
   ],
@@ -3030,7 +3030,7 @@ Each unit computes a weighted sum of its inputs and then applies an *activation 
 - *Feed-Forward Network*: The units are organized in layers, and the signal goes only from the input to the output, without cycles.
 
 #figure(
-  image("asset/artificial-intelligence-60.png", width: 55%),
+  image("asset/artificial-intelligence-60.png", width: 65%),
   caption: [
     Feed-forward network with one hidden layer
   ],
@@ -3148,7 +3148,7 @@ def backpropagation(X, T, n_hidden, eta=0.5, epochs=5000):
 - #underline()[*NOTE*]: The error function is #underline()[not convex]. Even with a very small network its surface has flat regions, narrow valleys and local minima. These are the same traps of hill-climbing: the result depends on the initial weights, and in the flat regions the gradient is almost 0 so the learning is very slow.
 
 #figure(
-  image("asset/artificial-intelligence-64.png", width: 60%),
+  image("asset/artificial-intelligence-64.png", width: 75%),
   caption: [
     Error surface of a network with one hidden unit
   ],
@@ -3185,7 +3185,7 @@ def backpropagation(X, T, n_hidden, eta=0.5, epochs=5000):
 )
 
 #figure(
-  image("asset/artificial-intelligence-66.png", width: 50%),
+  image("asset/artificial-intelligence-66.png", width: 70%),
   caption: [
     Comparison between the approaches, where the gray blocks are learned from data
   ],
@@ -3199,7 +3199,7 @@ def backpropagation(X, T, n_hidden, eta=0.5, epochs=5000):
   - *Results*: On the ImageNet dataset (images divided into 1000 classes) the error went from $28.2%$ to $3.5%$ as the shallow models were replaced by networks with 8 and then up to 152 layers. The human error is about $5%$. The error is *top-5*, meaning that a prediction is wrong only if the correct class is not among the 5 most probable ones.
 
 #figure(
-  image("asset/artificial-intelligence-67.png", width: 60%),
+  image("asset/artificial-intelligence-67.png", width: 80%),
   caption: [
     Error on ImageNet (bars) and depth of the networks (line)
   ],
@@ -3227,7 +3227,7 @@ def backpropagation(X, T, n_hidden, eta=0.5, epochs=5000):
 In *Reinforcement Learning (RL)* an agent learns _what to do_ by interacting with the environment. At each step it observes the state, chooses an action, and receives a reward.
 
 #figure(
-  image("asset/artificial-intelligence-68.png", width: 45%),
+  image("asset/artificial-intelligence-68.png", width: 55%),
   caption: [
     Interaction between the agent and the environment
   ],
@@ -3282,7 +3282,7 @@ It's the formal model of the environment:
   - The $Q$ value of an action that goes away from the goal is lower. For example, going down from the top left square leads to the one with value 81, so $Q = 0 + 0.9 dot 81 = 72.9$ (72 in the figure).
 
 #figure(
-  image("asset/artificial-intelligence-69.png", width: 60%),
+  image("asset/artificial-intelligence-69.png", width: 44%),
   caption: [
     Immediate rewards, $Q$ values, $V^*$ values and one of the optimal policies
   ],
@@ -3326,7 +3326,7 @@ def q_learning(env, gamma=0.9, epsilon=0.1, episodes=1000):
 - #underline()[*EXAMPLE*]: The robot is in $s_1$ and moves right to $s_2$, with reward 0. The current estimates for the actions in $s_2$ are 63, 81 and 100. $ hat(Q)(s_1, a_"right") <- 0 + 0.9 dot max{63, 81, 100} = 90 $ The old value 72 is replaced by 90.
 
 #figure(
-  image("asset/artificial-intelligence-70.png", width: 65%),
+  image("asset/artificial-intelligence-70.png", width: 85%),
   caption: [
     Update of a $hat(Q)$ value
   ],
@@ -4086,7 +4086,7 @@ print(list(panda.closure(hyper)))
   - *Word Vectors (Word Embeddings)*: *Dense* vectors with a few hundred dimensions, chosen so that words that appear in similar contexts have similar vectors.
 
 #figure(
-  image("asset/artificial-intelligence-86.png", width: 65%),
+  image("asset/artificial-intelligence-86.png", width: 85%),
   caption: [
     The context words represent the meaning of "banking"
   ],
@@ -4130,7 +4130,7 @@ It's a framework for learning word vectors from a large corpus, without any labe
   - It works for different kinds of relations: _France - Paris_ and _Italy - Rome_, _big - bigger_ and _cold - colder_, _Einstein - scientist_ and _Picasso - painter_.
 
 #figure(
-  image("asset/artificial-intelligence-89.png", width: 90%),
+  image("asset/artificial-intelligence-89.png", width: 80%),
   caption: [
     Composition of vectors and examples of learned relations
   ],
@@ -4153,7 +4153,7 @@ The texts have a very complex structure, and a simple bag-of-words is not enough
 - *Tagset*: The set of tags to work with. It can be coarse-grained (N, V, Adj, Adv), but the most used one is the *Penn TreeBank*, with 45 tags (e.g. NN for the singular nouns, VBD for the verbs in the past tense, PRP\$ for the possessive pronouns). There are also the _Universal_ tagset, common to many languages, and others for specific tasks such as Twitter.
 
 #figure(
-  image("asset/artificial-intelligence-90.png", width: 65%),
+  image("asset/artificial-intelligence-90.png", width: 60%),
   caption: [
     Penn TreeBank tagset
   ],
@@ -4238,7 +4238,7 @@ def viterbi(words, tags, start, trans, emit):
 - *Context-Free Grammar (CFG)*: It models the constituents with *production rules*, like $"S" --> "NP VP"$ (a sentence is a noun phrase followed by a verb phrase). The *lexicon* contains the rules that produce the words. The result of the parsing is a tree, with the words in the leaves.
 
 #figure(
-  image("asset/artificial-intelligence-92.png", width: 40%),
+  image("asset/artificial-intelligence-92.png", width: 30%),
   caption: [
     Production rules and constituency tree
   ],
