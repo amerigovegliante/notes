@@ -2173,11 +2173,11 @@ PCA finds the orthogonal directions along which the data varies the most, and pr
 
   - *Smoothness*: Similar inputs have similar representations or predictions.
 
-  - *Multiple Explanatory Factors*: Different coordinates describe different aspects of the data (e.g. PCA, Word2Vec).
+  - *Multiple Explanatory Factors*: Different coordinates describe different aspects of the data.
 
-  - *Hierarchy of Factors*: Abstract concepts are built from simpler ones (e.g. CNNs).
+  - *Hierarchy of Factors*: Abstract concepts are built from simpler ones.
 
-  - *Sparsity*: Only a few features are active for each example (e.g. sparse autoencoders).
+  - *Sparsity*: Only a few features are active for each example.
 
 === PCA as a Change of Basis
 \
@@ -3310,7 +3310,7 @@ _How can we reduce the correlation between the models?_ By training them on diff
 \
 In *stacking* the combination is *learned*. A *meta-model* receives the predictions of the base models as input, and learns how to combine them.
 
-- *Base Models*: They are usually of different types (e.g. SVM, k-NN, decision tree) and trained on the same task.
+- *Base Models*: They are usually of different types and trained on the same task.
 
 - *Meta-Model*: Any supervised model can be used. The most common choices are linear regression for regression, and logistic regression for classification. Simple averaging and majority voting are fixed rules, not meta-models, because they do not learn anything.
 
@@ -3477,7 +3477,7 @@ We cannot use the accuracy directly, because the numbers of the clusters are arb
 
   + Normalize: $ "ARI" = frac(A - E_A, frac(1,2) (U + V) - E_A) = frac(20 - 12.94, 42 - 12.94) approx 0.24 $
 
-  - It is 1 for identical partitions, 0 on average for random ones, and negative if the agreement is worse than chance. When the denominator is 0 (e.g. a single cluster and a single class) we need a convention.
+  - It is 1 for identical partitions, 0 on average for random ones, and negative if the agreement is worse than chance. When the denominator is 0 we need a convention.
 
   - In the example the RI of $0.68$ looks good, but the ARI shows that the agreement is only slightly better than chance.
 
@@ -3775,7 +3775,7 @@ It builds a sequence of nested groups, represented with a tree called *dendrogra
 
   - *Example*: For the user $u_3$, the most popular item $i_5$ and the item $i_4$ have already been rated. We recommend $i_1$, which has 3 interactions and also the highest average. So the list can change from user to user, even if the scores are global.
 
-- *Smoothed Average*: The average of very few ratings is unreliable. We correct it by adding $lambda$ virtual ratings equal to a prior mean $mu$ (e.g. the global average). It is the same idea as the m-estimate of Naive Bayes. $ tilde(r)_i = frac(n_i overline(r)_i + lambda mu, n_i + lambda), quad quad lambda > 0 $
+- *Smoothed Average*: The average of very few ratings is unreliable. We correct it by adding $lambda$ virtual ratings equal to a prior mean $mu$. It is the same idea as the m-estimate of Naive Bayes. $ tilde(r)_i = frac(n_i overline(r)_i + lambda mu, n_i + lambda), quad quad lambda > 0 $
 
   - *Example*: With $mu = 3.5$ and $lambda = 10$, an item with average 5 from 2 ratings gets $(10 + 35) \/ 12 = 3.75$. An item with average 4.5 from 200 ratings gets $(900 + 35) \/ 210 approx 4.45$, and is ranked higher.
 
