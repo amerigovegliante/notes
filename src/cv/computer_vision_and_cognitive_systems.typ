@@ -126,6 +126,25 @@ Key parameters:
   caption: [Smoothing results across kernel sizes and Gaussian scale $sigma$.],
 )
 
+=== Gaussian vs. Box Filter
+Both are low-pass filters with non-negative weights that sum to $1$, and both are separable, so they give similar outputs.
+
+#figure(
+  table(
+    columns: (1fr, 1.4fr, 1.4fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*Gaussian*], [*Box*],
+    ),
+    [*Weights*], [Decrease with the distance from the center], [All equal],
+    [*Parameters*], [Kernel size and $sigma$], [Kernel size only],
+    [*Isotropy*], [Same behavior in all directions], [Square support, favors the axes],
+    [*Result*], [Smooth blur], [Can produce blocky artifacts],
+  ),
+  caption: [Comparison between two smoothing filters.]
+)
+
 === Finite Support and Boundary Handling
 For finite-support inputs ($N_1 times M_1$) and kernels ($N_2 times M_2$):
 1. *Output shape:*
@@ -178,6 +197,10 @@ Different kernels produce distinct spatial transformations:
 
 - *Shift filter:* Translates the image:
   $ h_"shift" = mat(0, 0, 0; 0, 0, 1; 0, 0, 0) $
+
+  - *Shift by More Pixels:* The kernel must be large enough to contain the displacement. To shift the image *left by 2 pixels* we need $g[n, m] = f[n, m + 2]$, so the only non-zero weight is at offset $-2$ on the columns:
+  $ h_"left 2" = mat(0, 0, 0, 0, 0; 0, 0, 0, 0, 0; 1, 0, 0, 0, 0; 0, 0, 0, 0, 0; 0, 0, 0, 0, 0) $
+  This holds for *convolution*, which flips the kernel. With cross-correlation the $1$ would be on the opposite side.
 
 - *Unsharp Masking / Sharpening:* Subtracting a smoothed image from the original isolates high-frequency *details* ($f - f_"smooth"$). Adding a scaled version of these details back to the original sharpens the image ($f + alpha (f - f_"smooth")$). In a single $3 times 3$ kernel (which sums to $1$):
 
@@ -233,6 +256,32 @@ Both are written for convolution, though with cross-correlation the signs are in
   image("asset/computer-vision-9.png", width: 60%),
   caption: [Intensity profile along a scanline and corresponding first-derivative extrema at edges.],
 )
+
+=== Sobel Filter
+The *Sobel* filter computes a derivative in one direction and smooths in the other one, giving more weight to the central pixels:
+$ h_x = mat(1, 0, -1; 2, 0, -2; 1, 0, -1), quad h_y = mat(1, 2, 1; 0, 0, 0; -1, -2, -1) $
+
+It is *separable* into two 1D filters:
+$ mat(1, 0, -1; 2, 0, -2; 1, 0, -1) = vec(1, 2, 1) * mat(1, 0, -1) $
+
+- *$vec(1, 2, 1)$ (vertical):* A small Gaussian-like filter that reduces noise along the edge.
+
+- *$mat(1, 0, -1)$ (horizontal):* The central difference, which measures the intensity change across the edge.
+
+So $h_x$ responds to *vertical edges* and $h_y$ to *horizontal edges*. The weights sum to $0$, therefore the response is zero in constant regions. The only difference from Prewitt is the smoothing part, which there is a box filter $vec(1, 1, 1)$.
+
+=== A Simple Edge Detector
++ Smooth the image with a Gaussian to reduce noise.
+
++ Compute $f_x$ and $f_y$ with the Sobel filters.
+
++ Compute the gradient magnitude and orientation.
+
++ Keep the pixels whose magnitude is above a threshold.
+
+- *Applications:* Finding object contours, segmentation, lane detection, document scanning, and recovering scene geometry. Oriented gradients are also the basis of descriptors such as SIFT.
+
+- *Analogy with mammalian vision:* Simple cells in V1 respond to edges with a specific orientation in a small region of the visual field. Each of them behaves like an oriented derivative filter applied locally. The first layer of a CNN learns similar filters.
 
 == Noise and Derivative of Gaussian Filters
 Finite difference operators amplify high-frequency image noise: random pixel fluctuations produce large derivative spikes that obscure true edges.
@@ -787,6 +836,30 @@ $ mat(1, 1, 2, 4; 5, 6, 7, 8; 3, 2, 1, 0; 1, 2, 3, 4) quad -->^("max pool") quad
 ConvNets stack CONV, POOL and FC layers. A typical architecture looks like
 #align(center)[`[(CONV, RELU) * N, POOL] * M, (FC, RELU) * K, SOFTMAX`]
 where $N$ is usually up to about 5, $M$ is large and $0 <= K <= 2$. More recent architectures such as *GoogLeNet* (Inception) and *ResNet* challenge this paradigm.
+
+=== CNNs vs. Traditional Neural Networks
+
+#figure(
+  table(
+    columns: (1fr, 1.4fr, 1.4fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*Traditional (fully connected)*], [*CNN*],
+    ),
+    [*Connections*], [Each neuron sees the whole input], [Each neuron sees a small region],
+    [*Weights*], [All different], [Shared across positions],
+    [*Parameters*], [Many, and they grow with the image size], [Few, independent of the image size],
+    [*Spatial structure*], [Lost when flattening], [Preserved],
+    [*Translation*], [Must be learned at each position], [Equivariant (convolution), partly invariant (pooling)],
+    [*Suited to*], [Data without a grid structure], [Images and other grid data],
+  ),
+  caption: [Fully connected and convolutional networks.]
+)
+
+- *Cons of CNNs:* Many operations per parameter, many hyper-parameters to choose (filters, size, stride, padding), a need for large labeled datasets, and no built-in invariance to rotation or scale.
+
+- *Activation function:* Without a non-linearity, a stack of convolutions would be equivalent to a single convolution. *ReLU*, $max(0, x)$, is the usual choice because it is cheap and does not saturate for positive inputs. Sigmoid and tanh saturate, and their gradients become very small.
 
 #pagebreak()
 

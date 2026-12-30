@@ -715,6 +715,14 @@ $ "Cost"_"Relaxed" <= "Cost"_"Real" $
 
 We compute the *minimum spanning tree* of the graph in $O(n^2)$ to find a lower bound on the shortest tour.
 
+- *Dominance*: If $h_1$ and $h_2$ are admissible and $h_2 (n) >= h_1 (n)$ for every $n$, then $h_2$ *dominates* $h_1$. It's closer to the real cost, so $A^*$ expands fewer nodes (except possibly for ties).
+
+  - #underline()[*EXAMPLE (8-puzzle)*]: $h_1$ is the number of misplaced tiles, from the relaxed problem in which a tile can move anywhere. $h_2$ is the sum of the Manhattan distances, from the relaxed problem in which a tile can move to any adjacent square, even if occupied. Every misplaced tile is at distance at least 1, so $h_2$ dominates $h_1$.
+
+- *Combining Heuristics*: If we have several admissible heuristics and none of them dominates the others, we take the maximum: $ h(n) = max{h_1 (n), ..., h_m (n)} $ It's still admissible, and it dominates all of them.
+
+#pagebreak()
+
 == Local Search and Iterative Improvement
 
 Unlike path based algorithms, local search is used when the path taken to reach the solution doesn't matter but only the final goal configuration.
@@ -1272,6 +1280,16 @@ $ arg max_a sum_s P(s) "Minimax"("Result"(s,a)) $
     - Signalling to one's partner.
 
     - Acting randomly to minimize information disclosure.
+
+- *Evaluation Function with Chance Nodes*: With limited resources we stop the search earlier and we replace the utility with $"Eval"$. _When does the decision stay the same?_
+
+  - *Without Chance (Minimax)*: Only the #underline()[order] of the values matters. Any strictly increasing transformation of the utility gives the same decision, because $max$ and $min$ only compare values.
+
+  - *With Chance (Expectiminimax)*: Also the #underline()[magnitude] matters, because the values are averaged. $"Eval"$ must be a *positive linear transformation* of the expected utility of the state: $ "Eval"(s) = a dot "Utility"(s) + b quad quad a > 0 $
+
+    - _Why does it work?_ The expected value is linear, so all the alternatives change in the same way: $ sum_r P(r) (a dot u_r + b) = a sum_r P(r) u_r + b $
+
+  - #underline()[*EXAMPLE*]: The action $A$ gives 0 or 10 with probability $1\/2$, the action $B$ always gives 6. The expected values are 5 and 6, so we choose $B$. If we square the values the order is the same, but the expected values become 50 and 36, and we would choose $A$.
 
 #pagebreak()
 

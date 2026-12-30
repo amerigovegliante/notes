@@ -171,6 +171,41 @@ Good thing that $M = infinity$ doesn't mean that we can't learn since that infin
 
     - #underline()[*Note*]: It's common mistake to equate VC Dimension and Parameter Count, we can disprove it by $ "Consider" H_"sine" = {h_omega (x) = "sign"(sin(omega x)) | omega in RR} $ Despite having only one parameter, if we set an aribitrarly large $omega$ $H_"sine"$ can still shatter ${x_1,...,x_N}$, so $ d_"VC" (H_"sine") = infinity $
 
+- *Example (Computing the VC Dimension)*: Let $H$ be the set of the lines in the plane, $h(x) = "sign"(w dot x + b)$ with $x in RR^2$. We show that $d_"VC" (H) = 3$.
+
+  + *Lower Bound* ($d_"VC" >= 3$): We take three points that are #underline()[not collinear]. There are $2^3 = 8$ labelings.
+
+    - If all the labels are equal, we put the three points on the same side of the line.
+
+    - Otherwise one point has a different label from the other two, and there is always a line that isolates one vertex of a triangle.
+
+    So this set is shattered. Three collinear points can't be shattered ($+ - +$ is impossible), but it does not matter because one good set is enough.
+
+  + *Upper Bound* ($d_"VC" < 4$): No set of four points can be shattered. There are three cases.
+
+    - *Convex Quadrilateral*: We give the same label to the opposite vertices. The two diagonals cross, so no line can separate them (it is the XOR problem).
+
+    - *One Point Inside the Triangle of the Others*: We give $-$ to the inner point and $+$ to the vertices. A half-plane that contains the vertices also contains the inner point.
+
+    - *Three or More Collinear Points*: The labeling $+ - +$ on them is impossible.
+
+  - *Generalization*: For the hyperplanes of $RR^d$ we have $d_"VC" = d + 1$.
+
+#figure(
+  table(
+    columns: (1.6fr, 0.7fr, 2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Hypothesis Space*], [*$d_"VC"$*], [*Labeling that Fails with One More Point*],
+    ),
+    [Thresholds on $RR$: $+$ if $x > a$], [1], [$+ -$, from left to right],
+    [Intervals on $RR$: $+$ if $a < x < b$], [2], [$+ - +$],
+    [Lines in $RR^2$], [3], [XOR, or an inner point with a different label],
+  ),
+  caption: [VC dimension of simple hypothesis spaces.]
+)
+
 - *Sauer-Shelah's Lemma*: If $d_"VC" (H) = d < infinity$, the growth function transitions from $2^N$ growth to polynomial growth for $N > d$. $ m_H (N) <= sum ^d _(i=0) binom(N, i) <= (frac(e N, d))^d = O(N^d) $
 
 The replacement of $N$ with $4m_H (2N)$ via the symmetrization lemma "hides" the following fundamental theorem:

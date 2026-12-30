@@ -732,6 +732,29 @@ Resources are limited, so almost all firms must choose between valid projects (*
 
   + *Control costs*.
 
+- *Phases of the process*:
+
+#figure(
+  table(
+    columns: (1fr, 1fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Phase*], [*Main contribution*],
+    ),
+    [*Opportunity identification*], [R&D and marketing],
+    [*Concept development*], [R&D and marketing],
+    [*Product design*], [R&D],
+    [*Process design*], [Manufacturing],
+    [*Commercial production*], [--],
+  ),
+  caption: [Phases of new product development.]
+)
+
+- *Between the phases*: In the sequential process, managers decide at each gate whether to go on, send the project back, or stop it. The weak point is product design: if R&D does not talk to manufacturing, nobody notices that a feature is hard to produce, and the project goes back and forth between product and process design.
+
+- *Concurrent engineering*: A form of parallel process that also plans the later stages of the product's life, such as maintenance and disposal.
+
 - *Sequential or partly parallel process*: In the first, each phase starts when the previous one ends, and production problems emerge late. In the second, phases overlap, so coordination improves and times shrink. In uncertain markets, however, it can be risky to start designing the process before the product is defined.
 
 #figure(
@@ -898,6 +921,12 @@ The value of network externalities often follows an S-curve with respect to mark
 )
 
 - *What the data show*: Pioneers fail in about 47% of cases and have an average share of 10%. *Early leaders*, who enter later but lead the first growth phase, reach almost three times as much.
+
+  - *Examples*:
+
+    - *Followers that won*: Microsoft Excel over VisiCalc in spreadsheets, Facebook over SixDegrees.com in social networks, Nintendo over Magnavox in video game consoles.
+
+    - *First movers that won*: Intel in microprocessors, Pilkington in float glass, Polaroid in instant cameras.
 
 - *Factors that determine the best moment*:
 
