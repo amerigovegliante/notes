@@ -171,6 +171,41 @@ Good thing that $M = infinity$ doesn't mean that we can't learn since that infin
 
     - #underline()[*Note*]: It's common mistake to equate VC Dimension and Parameter Count, we can disprove it by $ "Consider" H_"sine" = {h_omega (x) = "sign"(sin(omega x)) | omega in RR} $ Despite having only one parameter, if we set an aribitrarly large $omega$ $H_"sine"$ can still shatter ${x_1,...,x_N}$, so $ d_"VC" (H_"sine") = infinity $
 
+- *Example (Computing the VC Dimension)*: Let $H$ be the set of the lines in the plane, $h(x) = "sign"(w dot x + b)$ with $x in RR^2$. We show that $d_"VC" (H) = 3$.
+
+  + *Lower Bound* ($d_"VC" >= 3$): We take three points that are #underline()[not collinear]. There are $2^3 = 8$ labelings.
+
+    - If all the labels are equal, we put the three points on the same side of the line.
+
+    - Otherwise one point has a different label from the other two, and there is always a line that isolates one vertex of a triangle.
+
+    So this set is shattered. Three collinear points can't be shattered ($+ - +$ is impossible), but it does not matter because one good set is enough.
+
+  + *Upper Bound* ($d_"VC" < 4$): No set of four points can be shattered. There are three cases.
+
+    - *Convex Quadrilateral*: We give the same label to the opposite vertices. The two diagonals cross, so no line can separate them (it is the XOR problem).
+
+    - *One Point Inside the Triangle of the Others*: We give $-$ to the inner point and $+$ to the vertices. A half-plane that contains the vertices also contains the inner point.
+
+    - *Three or More Collinear Points*: The labeling $+ - +$ on them is impossible.
+
+  - *Generalization*: For the hyperplanes of $RR^d$ we have $d_"VC" = d + 1$.
+
+#figure(
+  table(
+    columns: (1.6fr, 0.7fr, 2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Hypothesis Space*], [*$d_"VC"$*], [*Labeling that Fails with One More Point*],
+    ),
+    [Thresholds on $RR$: $+$ if $x > a$], [1], [$+ -$, from left to right],
+    [Intervals on $RR$: $+$ if $a < x < b$], [2], [$+ - +$],
+    [Lines in $RR^2$], [3], [XOR, or an inner point with a different label],
+  ),
+  caption: [VC dimension of simple hypothesis spaces.]
+)
+
 - *Sauer-Shelah's Lemma*: If $d_"VC" (H) = d < infinity$, the growth function transitions from $2^N$ growth to polynomial growth for $N > d$. $ m_H (N) <= sum ^d _(i=0) binom(N, i) <= (frac(e N, d))^d = O(N^d) $
 
 The replacement of $N$ with $4m_H (2N)$ via the symmetrization lemma "hides" the following fundamental theorem:
@@ -940,3 +975,3162 @@ $
 #pagebreak()
 
 == Linear Models & Support Vector Machines
+
+A *linear model* computes an affine score of the input, with weights $w in RR^d$ and bias $b in RR$: $ f_(w,b) (x) = w dot x + b $
+
+- *Prediction*: The same score is used in different ways depending on the task.
+
+  - *Binary Classification*: Labels $y in {-1,+1}$ and $h(x) = "sign"(f_(w,b) (x))$. The decision boundary is the hyperplane $w dot x + b = 0$, where a tie-breaking convention is needed.
+
+  - *Regression*: Targets $y in RR$ and $h(x) = f_(w,b) (x)$, so the score itself is the prediction.
+
+- *Learning Criterion*: The family $f_(w,b)$ does not specify how to learn $w$ and $b$. Different methods use the same score with different training objectives.
+
+#figure(
+  table(
+    columns: (1fr, 1.3fr, 1.2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Method*], [*Training Signal or Loss*], [*Main Idea*],
+    ),
+    [*Perceptron*], [Misclassified examples], [Find a separator],
+    [*Least Squares*], [$(f(x_i) - y_i)^2$], [Fit target values],
+    [*Logistic Classification*], [$log(1 + e^(-y_i f(x_i)))$], [Fit class probabilities],
+    [*SVM*], [Margin constraints / hinge loss], [Control margin violations],
+  ),
+  caption: [Training objectives for the same linear score.]
+)
+
+- *What is missing in the Perceptron?* On linearly separable data it converges, but it stops at the *first* separator it finds. The result may depend on the order of the examples, and zero training error leaves many possible boundaries.
+
+=== Least Squares
+\
+Given a regression training set ${(x_i, y_i)}^n _(i=1)$ with $y_i in RR$, we use augmented coordinates $tilde(x)_i = (1, x_i^T)^T$ and $theta = (b, w^T)^T$, and we stack the examples as rows of a matrix $X in RR^(n times (d+1))$.
+
+- *Mean Squared Error in Matrix Form*: $ E(theta) = frac(1,n) sum^n _(i=1) (theta dot tilde(x)_i - y_i)^2 = frac(1,n) norm(X theta - y)^2 $ where $X theta - y in RR^n$ is the *residual vector*.
+
+- *Normal Equations*: Setting the gradient to zero gives a linear system. $ nabla E(theta) = frac(2,n) X^T (X theta - y) = 0 ==> X^T X theta = X^T y $
+
+  - *Full Column Rank*: $X^T X$ is invertible and the solution is unique. $ theta^* = (X^T X)^(-1) X^T y $
+
+  - *General Case*: $theta^* = X^+ y$, where $X^+$ is the *pseudoinverse*. When $X^T X$ is singular there are infinitely many solutions, and this is the one with minimum norm.
+
+  - #underline()[*Note*]: In practice we use solvers based on QR or SVD, because explicitly inverting $X^T X$ can amplify numerical errors.
+
+- *Example*: For the points $(0,1), (1,2), (2,2)$ we have: $ X = mat(1, 0; 1, 1; 1, 2), quad X^T X = mat(3, 3; 3, 5), quad X^T y = vec(5, 6) ==> b = 7/6, w = 1/2 $ The prediction at $x = 3$ is $hat(y) = 7/6 + 3/2 = 8/3$.
+
+#figure(
+  [], // LEZ10 slide 8 -> image("asset/machine-learning-24.png", width: 50%),
+  caption: [
+    Regression line and residuals
+  ]
+)
+
+=== Feature Maps
+\
+The representation of the data changes the learning problem. A $16 times 16$ grayscale image can be a vector of 256 raw pixels, or it can be described by constructed features such as average intensity, vertical symmetry, or products and powers of the inputs.
+
+- *Feature Map*: A function $phi$ that maps the input to a new space, where we learn a linear model. $ f_(w,b) (x) = w dot phi(x) + b $
+
+  - #underline()[*Note*]: The model is linear in the *weights* and in the transformed features, even when $phi$ is non-linear in $x$. This is why least squares and SVM can still be used.
+
+- *Example (circular boundary)*: Suppose the positive class lies inside a circle of radius $r$. With $phi(x) = (x_1^2, x_2^2) = (z_1, z_2)$ the circle becomes the line $z_1 + z_2 = r^2$, and the classifier is linear in $z$: $ f(x) = r^2 - x_1^2 - x_2^2 $
+
+  - *Information Loss*: Squaring removes the signs of the coordinates. This map helps here but could hurt a task where the sign matters.
+
+#figure(
+  [], // LEZ10 slide 10 -> image("asset/machine-learning-25.png", width: 45%),
+  caption: [
+    Circular boundary in input space, which becomes a line in feature space
+  ]
+)
+
+- *Feature Maps and Neural Networks*: Both have the output form $f(x) = w dot phi(x) + b$, but they differ in where $phi$ comes from.
+
+  - *Explicit Feature Map*: $phi$ is chosen before training, and only the output weights are learned.
+
+  - *Multilayer Neural Network*: The hidden units define $phi_eta (x)$, and backpropagation also learns its parameters $eta$.
+
+=== Maximum Margin
+\
+When the data is linearly separable, many hyperplanes have zero training error. _Which one should we choose?_
+
+- *Maximum-Margin Criterion*: Choose the boundary with the largest distance to its nearest training point.
+
+#figure(
+  [], // LEZ10 slide 12 -> image("asset/machine-learning-26.png", width: 45%),
+  caption: [
+    Three separators with zero training error
+  ]
+)
+
+- *Distance to a Hyperplane*: Let $x_p$ be the orthogonal projection of $x$ on the hyperplane, with $w != 0$. Since $w$ is perpendicular to the hyperplane: $ x = x_p + r frac(w, norm(w)), quad w dot x_p + b = 0 ==> w dot x + b = r norm(w) $ Therefore the *signed distance* is $ r = frac(w dot x + b, norm(w)) $ and the unsigned distance is $|r|$.
+
+#figure(
+  [], // LEZ10 slide 13 -> image("asset/machine-learning-27.png", width: 35%),
+  caption: [
+    Signed distance of a point from a hyperplane
+  ]
+)
+
+- *Functional and Geometric Margin*: For a labeled example $(x_i, y_i)$: $ underbrace(hat(gamma)_i = y_i (w dot x_i + b), "functional margin") quad quad underbrace(gamma_i = frac(y_i (w dot x_i + b), norm(w)), "geometric margin") $
+
+  - A positive margin means that the example is correctly classified.
+
+  - *Scale Ambiguity*: Multiplying $(w,b)$ by $a > 0$ does not change the boundary or the predictions. The functional margin becomes $a hat(gamma)_i$, while the geometric margin stays the same.
+
+  - #underline()[*Note*]: Replacing $(w,b)$ with $(10w, 10b)$ does not make the separator more robust. Only the geometric margin measures a real distance.
+
+- *Canonical Scaling*: We remove the ambiguity by rescaling the parameters so that the nearest points have functional margin equal to 1. $ min_i y_i (w dot x_i + b) = 1 $ As a consequence:
+
+  - All training points satisfy $y_i (w dot x_i + b) >= 1$.
+
+  - The distance to the nearest point is $gamma = 1 / norm(w)$.
+
+  - The full width of the band is $rho = 2 gamma = 2 / norm(w)$.
+
+  - Maximizing $gamma$ is equivalent to minimizing $norm(w)^2$.
+
+#figure(
+  [], // LEZ10 slide 16 -> image("asset/machine-learning-28.png", width: 50%),
+  caption: [
+    Margin band, with the points on the margin boundaries circled
+  ]
+)
+
+- *Margin and Generalization*: This is an application of *Structural Risk Minimization*, where the margin controls the capacity of the model.
+
+  - *Intuition*: If two points with opposite labels are at distance $delta$, the boundary must pass between them, so $delta >= 2 gamma$. If we require $2 gamma > delta$, no hyperplane can separate them with that margin. Requiring a large margin therefore reduces the number of possible labelings (dichotomies).
+
+  - *Capacity Bound*: If the inputs lie in a ball of radius $R$, the VC dimension of the hyperplanes with margin at least $gamma$ satisfies $ d_"VC" <= min(ceil(R^2 / gamma^2), d) + 1 $ With a large margin the capacity can be small even when $d$ is very large. The same ratio $R \/ gamma$ appears in Novikoff's theorem.
+
+  - #underline()[*Note*]: What matters is the margin *relative to the scale of the data*. A bound on $norm(w)$ alone does not restrict the classifiers if we can freely rescale them.
+
+#figure(
+  [], // LEZ10 slide 18 -> image("asset/machine-learning-29.png", width: 35%),
+  caption: [
+    Two points with opposite labels can be separated only if $2 gamma <= delta$
+  ]
+)
+
+=== Hard-Margin SVM
+\
+- *Primal Problem*: The maximum-margin separator is the solution of a *quadratic optimization* problem. $ min_(w,b) 1/2 norm(w)^2 quad "subject to" quad y_i (w dot x_i + b) >= 1, quad i = 1,...,n $
+
+  - *Objective*: A smaller norm gives a larger geometric margin. The factor $1\/2$ only simplifies the derivatives.
+
+  - *Constraints*: Every example must be correct and lie on or beyond its margin boundary.
+
+  - The objective is convex and the constraints are linear, so there are *no local minima*, unlike in neural networks. A solution exists only if the data is linearly separable.
+
+- *Example*: Consider the following training set.
+
+#figure(
+  table(
+    columns: 5,
+    inset: 8pt,
+    align: center + horizon,
+    [$x_i$], [$(2,0)$], [$(-2,0)$], [$(3,1)$], [$(-3,-1)$],
+    [$y_i$], [$+1$], [$-1$], [$+1$], [$-1$],
+  ),
+  caption: [Training set of the hard-margin example.]
+)
+
+  The first two constraints are $2 w_1 + b >= 1$ and $2 w_1 - b >= 1$. Adding them gives $w_1 >= 1/2$, so $norm(w) >= 1/2$. The choice $w^* = (1/2, 0)$, $b^* = 0$ satisfies all the constraints and reaches this value, so it is optimal. The margin is $gamma = 2$ and the band width is $rho = 4$.
+
+#figure(
+  [], // LEZ10 slide 20 -> image("asset/machine-learning-30.png", width: 40%),
+  caption: [
+    Maximum-margin separator of the example
+  ]
+)
+
+- *Lagrangian*: We write each constraint as $1 - y_i (w dot x_i + b) <= 0$ and associate it with a multiplier $alpha_i >= 0$. $ L(w,b,alpha) = 1/2 norm(w)^2 + sum^n _(i=1) alpha_i [1 - y_i (w dot x_i + b)] $ We minimize $L$ over $w,b$ for fixed $alpha$, then maximize the resulting lower bound over $alpha >= 0$. For separable data *strong duality* applies, so primal and dual have the same optimal value.
+
+- *Stationarity*: $ frac(partial L, partial w) = w - sum^n _(i=1) alpha_i y_i x_i = 0 & ==> w = sum^n _(i=1) alpha_i y_i x_i \ frac(partial L, partial b) = - sum^n _(i=1) alpha_i y_i = 0 & ==> sum^n _(i=1) alpha_i y_i = 0 $ The solution $w$ is a *linear combination of the training inputs*.
+
+- *Dual Problem*: Substituting into $L$, the term with $b$ vanishes and the quadratic terms combine as $1/2 norm(w)^2 - norm(w)^2 = -1/2 norm(w)^2$. $ max_alpha sum^n _(i=1) alpha_i - 1/2 sum^n _(i,j=1) alpha_i alpha_j y_i y_j (x_i dot x_j) \ "subject to" quad alpha_i >= 0, quad sum^n _(i=1) alpha_i y_i = 0 $
+
+  - The primal has $d + 1$ variables, while the dual has $n$ variables and uses the data only through *dot products* between examples. This is what will allow us to use kernels.
+
+  - #underline()[*Note*]: The dual is not always cheaper. It depends on both $n$ and $d$.
+
+- *Complementary Slackness*: At the optimum, for every example: $ alpha_i^* [y_i (w^* dot x_i + b^*) - 1] = 0 $ At least one of the two factors must be zero, so:
+
+  - $y_i f^* (x_i) > 1 ==> alpha_i^* = 0$: Points strictly beyond the margin do not contribute to $w^*$.
+
+  - $alpha_i^* > 0 ==> y_i f^* (x_i) = 1$: These points lie on the margin and are called *Support Vectors*.
+
+  - #underline()[*Note*]: The converse is not always true. In degenerate configurations a point on the margin can have $alpha_i^* = 0$.
+
+- *Prediction*: For any support vector $k$ we have $b^* = y_k - w^* dot x_k$, and the classifier depends only on the support vectors. $ h(x) = "sign"(sum _(i : alpha_i^* > 0) alpha_i^* y_i (x_i dot x) + b^*) $ Removing any other point from the training set would not change the solution.
+
+- *Example (continued)*: The support vectors are $(2,0)$ and $(-2,0)$ with $alpha_1^* = alpha_2^* = 1/8$. $ w^* = 1/8 (+1)(2,0) + 1/8 (-1)(-2,0) = (1/2, 0), quad b^* = 1 - 1/2 dot 2 = 0 $ For $x = (1,3)$ the score is $f(x) = 1/2$, so the predicted class is $+1$.
+
+=== Soft-Margin SVM
+\
+In real data the classes may overlap and labels may contain errors, so the hard-margin constraints can be infeasible. Even when they are feasible, a single isolated point can force a very narrow margin. The idea is to *allow violations* of the constraints and penalize them.
+
+#figure(
+  [], // LEZ10 slide 26 -> image("asset/machine-learning-31.png", width: 40%),
+  caption: [
+    A conflicting positive point makes the hard-margin constraints infeasible
+  ]
+)
+
+- *Primal Problem*: We add a *slack variable* $xi_i$ for each example. $ min_(w,b,xi) 1/2 norm(w)^2 + C sum^n _(i=1) xi_i \ "subject to" quad y_i (w dot x_i + b) >= 1 - xi_i, quad xi_i >= 0 $
+
+  - $1/2 norm(w)^2$ favors a wide margin.
+
+  - $C sum_i xi_i$ penalizes how much the points violate their margin constraints.
+
+- *Interpretation of the Slack*: At the optimum the slack is the smallest feasible value. $ xi_i = max{0, 1 - y_i f(x_i)} $
+
+#figure(
+  table(
+    columns: (1fr, 0.8fr, 1.5fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Labeled Score* $y_i f(x_i)$], [*Slack* $xi_i$], [*Position*],
+    ),
+    [$>= 1$], [$0$], [On or beyond the margin],
+    [between $0$ and $1$], [between $0$ and $1$], [Correct, but inside the margin],
+    [$0$], [$1$], [On the decision boundary],
+    [$< 0$], [$> 1$], [Misclassified],
+  ),
+  caption: [Meaning of the slack variables.]
+)
+
+  - *Example*: A positive example with score $0.4$ has slack $xi = 1 - 0.4 = 0.6$. It is correctly classified, but violates the margin.
+
+- *The Role of $C$*: It controls the trade-off between margin width and violations.
+
+  - *Small $C$*: Violations cost less, so the margin is wider and more violations are accepted. Too small a value leads to underfitting.
+
+  - *Large $C$*: Violations cost more, so the model fits the training data more closely with a narrower margin. Too large a value leads to overfitting, and for $C --> infinity$ we go back to the hard margin.
+
+  - $C$ is tuned on *validation data*, after fixing the preprocessing of the features.
+
+- *Dual Problem*: The objective is the same as in the hard-margin case, but the multipliers are bounded. $ max_alpha sum^n _(i=1) alpha_i - 1/2 sum^n _(i,j=1) alpha_i alpha_j y_i y_j (x_i dot x_j) \ "subject to" quad 0 <= alpha_i <= C, quad sum^n _(i=1) alpha_i y_i = 0 $
+
+  - _Where does the bound come from?_ The constraints $xi_i >= 0$ have their own multipliers $mu_i >= 0$. Setting $partial L \/ partial xi_i = 0$ gives $C - alpha_i - mu_i = 0$, so $alpha_i <= C$.
+
+  - *Recovering the Model*: $w^* = sum_i alpha_i^* y_i x_i$ still holds. The bias is $b^* = y_k - w^* dot x_k$ for any $k$ with $0 < alpha_k^* < C$. If no such point exists, $b$ is obtained from the KKT conditions.
+
+#figure(
+  table(
+    columns: (0.8fr, 1fr, 1.8fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Multiplier*], [*Condition*], [*Type of Point*],
+    ),
+    [$alpha_i = 0$], [$y_i f(x_i) >= 1$], [Not a support vector],
+    [$0 < alpha_i < C$], [$y_i f(x_i) = 1$], [*Free* support vector, exactly on the margin],
+    [$alpha_i = C$], [$y_i f(x_i) <= 1$], [*Bounded* support vector, on the margin, inside it, or misclassified],
+  ),
+  caption: [KKT conditions of the soft-margin SVM.]
+)
+
+- *Hinge Loss*: Substituting the optimal slack into the primal gives an unconstrained problem. $ min_(w,b) 1/2 norm(w)^2 + C sum^n _(i=1) underbrace(max(0, 1 - y_i f(x_i)), "hinge loss") $
+
+  - *Mean-Loss Convention*: Dividing by $C n$ we obtain an equivalent objective, in the usual form "average loss + regularization". $ frac(1,n) sum^n _(i=1) max(0, 1 - y_i f(x_i)) + lambda/2 norm(w)^2, quad lambda = frac(1, C n) $ A large $C$ corresponds to a *weak* regularization. The exact relation depends on whether the loss is summed or averaged.
+
+  - The hinge loss is a convex upper bound of the 0-1 classification error. It is zero only when the point is correct *with enough margin*, not simply when it is correct.
+
+#pagebreak()
+
+== Kernel Methods
+
+An SVM can learn non-linear boundaries by working on $phi(x)$ instead of $x$. The problem is that $phi(x)$ can have a huge number of dimensions. *Kernel methods* avoid computing it explicitly.
+
+- *Inductive Bias of the SVM*: It has two separate components.
+
+  - *Hypothesis Space*: Defined by the representation $phi$.
+
+  - *Search*: Within that space, $C$ guides the search by balancing a small norm against margin violations.
+
+- *The Dual Only Needs Dot Products*: Replacing $x$ with $phi(x)$ in the soft-margin dual, the feature vectors appear only inside dot products, both in training and in prediction. $ "Training:" quad & max_alpha sum_i alpha_i - 1/2 sum_(i,j) alpha_i alpha_j y_i y_j (phi(x_i) dot phi(x_j)) \ "Prediction:" quad & f(x) = sum_i alpha_i y_i (phi(x_i) dot phi(x)) + b $
+
+#figure(
+  [], // LEZ11 slide 5 -> image("asset/machine-learning-32.png", width: 70%),
+  caption: [
+    The same data in input space (left) and in the feature space $phi(x) = (x_1^2, x_2^2)$ (right), where it is linearly separable
+  ]
+)
+
+=== The Kernel Trick
+\
+- *Kernel*: A function that computes the dot product in a feature space $cal(H)$ directly from the inputs. $ K(x,z) = phi(x) dot phi(z) $
+
+- *Kernel Trick*: If an algorithm uses the data only through dot products, we can replace each of them with a kernel evaluation. The feature vectors are never built, so the feature space can have a very large or even infinite dimension.
+
+- *Example (quadratic map)*: For $x = (x_1, x_2)$ let $phi(x) = (x_1^2, x_2^2, sqrt(2) x_1 x_2)$. $ phi(x) dot phi(z) = x_1^2 z_1^2 + x_2^2 z_2^2 + 2 x_1 x_2 z_1 z_2 = (x dot z)^2 $ The factor $sqrt(2)$ produces the coefficient 2 of the cross term. Computing $(x dot z)^2$ gives the same result without building the features.
+
+  - *Check*: For $x = (1,2)$ and $z = (2,-1)$ we have $phi(x) = (1, 4, 2 sqrt(2))$ and $phi(z) = (4, 1, -2 sqrt(2))$, so $phi(x) dot phi(z) = 4 + 4 - 8 = 0$. Directly, $(x dot z)^2 = (2 - 2)^2 = 0$. Two nonzero feature vectors can be orthogonal.
+
+- *Kernel SVM Training*: Only the matrix of similarities changes. Variables and constraints have the same form. $ max_alpha sum_i alpha_i - 1/2 sum_(i,j) alpha_i alpha_j y_i y_j K(x_i, x_j) quad "subject to" quad 0 <= alpha_i <= C, quad sum_i alpha_i y_i = 0 $
+
+- *Kernel SVM Prediction*: Only the support vectors contribute. $ f(x) = sum _(i in "SV") alpha_i y_i K(x_i, x) + b, quad h(x) = "sign" f(x) $
+
+  - *Bias*: For any point with $0 < alpha_k < C$: $ b = y_k - sum_i alpha_i y_i K(x_i, x_k) $ For numerical stability we average over all free support vectors. If there are none, we use the bounds on $b$ given by the KKT conditions.
+
+  - *Example*: Two support vectors with $y_1 = +1$, $y_2 = -1$, $alpha_1 = alpha_2 = 0.6$ and $b = -0.1$. If $K(x_1, x) = 0.8$ and $K(x_2, x) = 0.3$: $ f(x) = 0.6 dot 0.8 - 0.6 dot 0.3 - 0.1 = 0.2 ==> h(x) = +1 $
+
+  - #underline()[*Note*]: The score is not a calibrated probability.
+
+=== Valid Kernels
+\
+- *Gram Matrix*: For $n$ examples it is the matrix $G in RR^(n times n)$ with $G_(i j) = K(x_i, x_j)$.
+
+- *Characterization*: A real symmetric function is a valid kernel *if and only if* every finite Gram matrix is *positive semidefinite (PSD)*. $ G = G^T, quad c^T G c >= 0 quad forall c in RR^n $
+
+  - _Why is it necessary?_ If $K$ comes from a feature map, the quadratic form is a squared norm. $ c^T G c = norm(sum_i c_i phi(x_i))^2 >= 0 $
+
+  - *Strict* positive definiteness is not required, since repeated or dependent examples can make $G$ singular.
+
+  - The PSD property also makes the dual problem concave, so its optimum is global.
+
+- *Not Every Similarity Is a Kernel*: Symmetry and positive entries are not enough. $ G = mat(1, 2; 2, 1), quad c = vec(1, -1) ==> c^T G c = 1 - 2 - 2 + 1 = -2 < 0 $
+
+- *Building Kernels from Kernels*: If $K_1, K_2$ are valid kernels and $a >= 0$, the following are also valid kernels.
+
+  - *Sum* $K_1 + K_2$: Corresponds to concatenating the feature maps.
+
+  - *Scaling* $a K_1$: Corresponds to multiplying the features by $sqrt(a)$.
+
+  - *Pointwise Product* $K_1 K_2$: Corresponds to all the products between the features of the two maps.
+
+  - *Composition* $K(g(x), g(z))$: Corresponds to applying $g$ before the feature map.
+
+- *Kernel Normalization*: If $K(x,x) > 0$ for all the objects considered: $ tilde(K)(x,z) = frac(K(x,z), sqrt(K(x,x) K(z,z))) $
+
+  - It corresponds to using $phi(x) \/ norm(phi(x))$, so it is the *cosine* of the angle between the feature vectors.
+
+  - The diagonal entries become 1, and the comparison depends on the direction and not on the length. This is useful, for example, with documents of different lengths.
+
+=== Common Kernels
+\
+- *Linear Kernel*: $K(x,z) = x dot z$, which gives back the linear SVM.
+
+- *Polynomial Kernel*: $ K(x,z) = (x dot z + c)^p, quad p in NN_(> 0), quad c >= 0 $
+
+  - $c = 0$: The features are the (weighted) monomials of degree exactly $p$, in number $binom(d + p - 1, p)$.
+
+  - $c > 0$: The features are the (weighted) monomials of degree up to $p$, in number $binom(d + p, p)$.
+
+  - The degree $p$ controls which interactions between the inputs are available. For $d = 256$ and $p = 4$ there are more than 180 million features, but the kernel still costs one dot product and one power.
+
+#figure(
+  [], // LEZ11 slide 15 -> image("asset/machine-learning-33.png", width: 70%),
+  caption: [
+    Decision boundary with a linear kernel (left) and a non-linear one (right)
+  ]
+)
+
+- *Gaussian RBF Kernel*: $ K(x,z) = e^(-gamma norm(x - z)^2), quad gamma > 0 $
+
+  - $K(x,x) = 1$ and the similarity decreases with the distance.
+
+  - *Small $gamma$*: Each point influences a broad neighborhood, so the boundary is smoother.
+
+  - *Large $gamma$*: The influence is very local, so the boundary can follow single points.
+
+  - *Infinite Dimension*: Its feature space is infinite-dimensional. In fact, expanding the exponential $ e^(-gamma norm(x - z)^2) = e^(-gamma norm(x)^2) e^(-gamma norm(z)^2) sum^infinity _(k=0) frac((2 gamma)^k (x dot z)^k, k!) $ we obtain a sum of polynomial kernels of every degree.
+
+  - *Feature Scaling*: If a feature is expressed in millimeters instead of meters, its values are 1000 times larger. It then dominates the distance and most similarities go to 0. Features should be *standardized* before using an RBF kernel.
+
+  - #underline()[*Note*]: This $gamma$ is a kernel parameter and has nothing to do with the geometric margin.
+
+#figure(
+  [], // LEZ11 slide 17 -> image("asset/machine-learning-34.png", width: 60%),
+  caption: [
+    RBF similarity as a function of the distance for different values of $gamma$
+  ]
+)
+
+- *Choosing $C$ and $gamma$*: They act on different parts of the model.
+
+  - $C$ is the penalty for margin violations, with the kernel fixed.
+
+  - $gamma$ is the range of the similarity, so it changes the *geometry of the feature space*.
+
+  - They must be tuned *jointly* on validation data, typically with a grid search on a logarithmic scale. When both are large the model can fit very local details, so the training accuracy cannot be used to choose them.
+
+- *Kernels for Structured Objects*: A kernel can be defined on objects that are not vectors, by counting shared parts.
+
+  - *Strings*: If $phi_u (s)$ counts the occurrences of the substring $u$ of fixed length in $s$: $ K(s,t) = sum_u phi_u (s) phi_u (t) $ For example, with length 2, "abab" contains ab twice and ba once, "abba" contains ab, bb, and ba once each, so $K = 2 dot 1 + 1 dot 1 = 3$.
+
+  - *Trees*: Count the shared subtrees.
+
+  - *Graphs*: Count the shared walks or structural patterns.
+
+  - These functions are PSD by construction, because they are defined through explicit features. Computing them efficiently is a separate algorithmic problem.
+
+=== Other Kernel Algorithms
+\
+- *Distances in Feature Space*: They can be computed without knowing $phi$. $ norm(phi(x) - phi(z))^2 = K(x,x) + K(z,z) - 2K(x,z) $
+
+  - For the RBF kernel it becomes $2(1 - K(x,z))$. For example, $K(x,z) = 0.5$ gives a distance equal to 1.
+
+  - The distance can be zero for distinct inputs, if $phi$ maps them to the same vector.
+
+  - Any algorithm based on distances, such as $k$-NN, can therefore be kernelized.
+
+- *Kernel Perceptron*: We write $w = sum_i beta_i y_i phi(x_i)$ with $beta_i = 0$ at the beginning. $ f(x) = sum_i beta_i y_i K(x_i, x) + b $ For each mistake (or zero margin) on example $i$ we update $beta_i <- beta_i + 1$ and $b <- b + y_i$.
+
+  - $beta_i$ counts the mistakes made on example $i$.
+
+  - The representation is the same as in the SVM, but the learning rule is different. The Perceptron only corrects mistakes, while the SVM optimizes a regularized margin objective.
+
+=== Support Vector Regression (SVR)
+\
+- *$epsilon$-Insensitive Loss*: Errors smaller than $epsilon$ are ignored, while the excess is penalized linearly. $ L_epsilon (y, f) = max(0, |y - f| - epsilon) $ We can imagine a *tube* of radius $epsilon$ around the function, where the points inside have zero loss.
+
+#figure(
+  [], // LEZ11 slide 24 -> image("asset/machine-learning-35.png", width: 40%),
+  caption: [
+    $epsilon$-insensitive loss
+  ]
+)
+
+- *Primal Problem*: We need two slack variables per example, one for errors above the tube and one for errors below it. $ min_(w,b,xi,xi^*) 1/2 norm(w)^2 + C sum_i (xi_i + xi_i^*) \ y_i - w dot phi(x_i) - b <= epsilon + xi_i \ w dot phi(x_i) + b - y_i <= epsilon + xi_i^* \ xi_i, xi_i^* >= 0 $
+
+- *Prediction*: $ f(x) = sum_i (alpha_i - alpha_i^*) K(x_i, x) + b $
+
+  - Points strictly inside the tube have $alpha_i = alpha_i^* = 0$, so the support vectors are the points *on the border or outside* the tube.
+
+  - A larger $epsilon$ gives fewer support vectors, hence a simpler but less accurate function.
+
+=== A Common View and Practical Limits
+\
+- *Regularized Risk*: Many kernel methods solve the same type of problem. $ min_(g in cal(H), b) frac(1,n) sum_i L(y_i, g(x_i) + b) + lambda norm(g)^2 _cal(H) $
+
+  - *Kernel*: Chooses the function space and its norm.
+
+  - *Loss*: Chooses how errors are penalized (hinge for SVM, $epsilon$-insensitive for SVR, squared for kernel ridge regression).
+
+  - *Regularization*: Balances the fit and the norm.
+
+- *Representer Theorem*: For these objectives there is a minimizer that is a combination of kernels centered on the *training points*. $ g(x) = sum^n _(i=1) c_i K(x_i, x) $ Even if $cal(H)$ is infinite-dimensional, only $n$ coefficients must be learned.
+
+- *Computational Cost*:
+
+  - *Memory*: A dense Gram matrix stores $n^2$ numbers. With $n = 50000$ in double precision it takes about 20 GB.
+
+  - *Prediction*: One kernel evaluation for each support vector.
+
+  - *Training*: Depends on the data, the kernel, and the required accuracy.
+
+  - *Approximations*: Build an explicit map $z(x) in RR^D$ such that $z(x) dot z(t) approx K(x,t)$, then train a linear model on it. Examples are random Fourier features and the Nyström method.
+
+#figure(
+  table(
+    columns: (0.8fr, 1.2fr, 1.2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*Kernel Methods*], [*Neural Networks*],
+    ),
+    [*Representation*], [Fixed by the chosen kernel], [Generally learned from data],
+    [*What is learned*], [Coefficients of the expansion], [Representation and final predictor],
+    [*Optimization*], [Convex for SVM and SVR], [Non-convex],
+    [*Large datasets*], [Expensive, because of the Gram matrix], [Suitable, thanks to mini-batches],
+  ),
+  caption: [Comparison between kernel methods and neural networks.]
+)
+
+#pagebreak()
+
+== Model Selection & Evaluation
+
+Every learning algorithm has some settings that must be chosen before training. *Model selection* is the choice of these settings, while *model evaluation* estimates how well the final model will work on new data.
+
+=== Model Complexity
+\
+- *Polynomial Regression*: We use it as a running example. Given 60 noisy observations, we fit a polynomial of degree $p$ by minimizing the training MSE. $ hat(f)_p (x) = w_0 + w_1 x + ... + w_p x^p $
+
+  - The hypothesis space $H_p$ contains all the polynomials of degree at most $p$, so the spaces are nested, as in SRM. $ H_0 subset H_1 subset H_2 subset ... $
+
+  - *Low Degree (0-2)*: The model captures only broad trends (*underfitting*).
+
+  - *High Degree (12-14)*: The model is flexible enough to follow local fluctuations of the noise (*overfitting*).
+
+#figure(
+  [], // LEZ12 slide 3 -> image("asset/machine-learning-36.png", width: 65%),
+  caption: [
+    Polynomial fits with degrees 0-2 (top) and 12-14 (bottom)
+  ]
+)
+
+- *Training Error*: It never increases with $p$, because $H_p subset H_(p+1)$ and the larger space contains at least an equally good solution. This is why it cannot be used to choose $p$.
+
+- *Test Error*: Measured on 100000 new points, it first decreases and then rises sharply for high degrees.
+
+#figure(
+  [], // LEZ12 slide 4 -> image("asset/machine-learning-37.png", width: 75%),
+  caption: [
+    Training MSE (left) and test MSE (right) as a function of the degree
+  ]
+)
+
+=== Bias and Variance
+\
+Imagine training the same algorithm on many independent training sets $D$, and looking at its predictions on a fixed input $x$.
+
+- *Bias*: The difference between the average prediction and the true function. It is high when the model is too simple.
+
+- *Variance*: How much the predictions change from one training set to another. It is high when the model is too sensitive to the specific sample.
+
+#figure(
+  [], // LEZ12 slide 5 -> image("asset/machine-learning-38.png", width: 35%),
+  caption: [
+    Bias and variance: each point is the prediction obtained from a different training set
+  ]
+)
+
+- *Bias-Variance Decomposition*: Let $Y = f(x) + epsilon$, where the noise $epsilon$ has zero mean and variance $sigma^2 (x)$, and is independent of $D$. For the squared error: $ EE_(D,epsilon) [(Y - hat(f)_D (x))^2] = underbrace((EE_D [hat(f)_D (x)] - f(x))^2, "squared bias") + underbrace("Var"_D [hat(f)_D (x)], "variance") + underbrace(sigma^2 (x), "noise") $
+
+  - _Where does it come from?_ Let $overline(f) = EE_D [hat(f)_D (x)]$. We write the error as a sum of three terms: $ Y - hat(f)_D (x) = epsilon + (f(x) - overline(f)) + (overline(f) - hat(f)_D (x)) $ Squaring and taking the expectation, the mixed products vanish, because $epsilon$ and $overline(f) - hat(f)_D (x)$ have zero mean and are independent.
+
+  - *Bias-Variance Trade-off*: Increasing the complexity usually reduces the bias and increases the variance. The best model minimizes their *sum*.
+
+  - *Irreducible Error*: The noise does not depend on the model. It would remain even if we could predict $f(x)$ exactly.
+
+- *Simulation*: We can measure bias and variance by training on 1000 random samples of 30 points from the same noisy cosine, and collecting the predictions in one point $x_0$.
+
+```python
+import numpy as np
+from numpy.polynomial import Polynomial
+
+rng = np.random.default_rng(42)
+f = lambda x: np.cos(2 * np.pi * x)
+x0 = 0.25
+for p in (2, 5, 10):
+    preds = []
+    for _ in range(1000):
+        x = rng.uniform(0, 1, size=30)
+        y = f(x) + rng.normal(0, 0.2, size=x.size)
+        preds.append(Polynomial.fit(x, y, p, domain=[0, 1])(x0))
+    print(p, (np.mean(preds) - f(x0))**2, np.var(preds))
+```
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: center + horizon,
+    table.header(
+      [*Degree*], [*Squared Bias*], [*Variance*], [*Sum*],
+    ),
+    [$2$], [$0.0366$], [$0.0056$], [$0.0422$],
+    [$5$], [$0.0002$], [$0.0067$], [*$0.0070$*],
+    [$10$], [$approx 0$], [$0.0213$], [$0.0213$],
+  ),
+  caption: [Output of the simulation. Degree 5 has the best trade-off.]
+)
+
+=== Parameters and Hyperparameters
+\
+- *Parameters*: Learned from the data during training.
+
+- *Hyperparameters*: Fixed before training, and chosen by comparing the performance on validation data.
+
+#figure(
+  table(
+    columns: (1fr, 1.2fr, 1.2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Model*], [*Learned During Training*], [*Chosen by Validation*],
+    ),
+    [*Polynomial Regression*], [Coefficients $w_0, ..., w_p$], [Degree $p$],
+    [*Kernel SVM*], [Dual coefficients and bias], [$C$, kernel, RBF $gamma$],
+    [*Neural Network*], [Weights and biases], [Architecture, learning rate],
+  ),
+  caption: [Parameters and hyperparameters of some models.]
+)
+
+=== Hold-Out and Cross-Validation
+\
+- *Hold-Out Validation*:
+
+  + Reserve an independent *test set*, and split the remaining data (*development set*) into *training* and *validation* sets.
+
+  + Train each candidate on the training set, and choose the one with the best score on the validation set.
+
+  + *Refit* the chosen setting on the whole development set.
+
+  + Evaluate the resulting model on the test set.
+
+  - #underline()[*Note*]: Validation and test have different roles. The validation set *guides the choices*, while the test set *estimates the final performance*. If we use the test score to choose, it becomes part of the training process and the estimate is optimistic.
+
+- *K-Fold Cross-Validation*: With few data, a single split wastes examples and depends too much on chance. We split the development set into $K$ folds $V_1, ..., V_K$ and train each candidate $K$ times, each time using a different fold for validation.
+
+#figure(
+  table(
+    columns: (0.6fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 7pt,
+    align: center + horizon,
+    table.header(
+      [*Fit*], [$V_1$], [$V_2$], [$V_3$], [$V_4$], [$V_5$],
+    ),
+    [1], [*Validate*], [Train], [Train], [Train], [Train],
+    [2], [Train], [*Validate*], [Train], [Train], [Train],
+    [3], [Train], [Train], [*Validate*], [Train], [Train],
+    [4], [Train], [Train], [Train], [*Validate*], [Train],
+    [5], [Train], [Train], [Train], [Train], [*Validate*],
+  ),
+  caption: [5-fold cross-validation for one candidate.]
+)
+
+  - The score of a candidate is the *average* over the folds. If $E_k$ is the error on $V_k$: $ E_"CV" = frac(1, K) sum^K _(k=1) E_k $
+
+  - The *same folds* must be used for every candidate, so that the comparison is fair.
+
+  - *Choice of $K$*: A larger $K$ gives more training data to each fit, but requires more fits. Common values are 5 and 10. With $K = n$ we have *Leave-One-Out* cross-validation.
+
+  - The training sets of different folds overlap, so the $K$ scores are not independent.
+
+- *Example (polynomial degree)*: On the 60 points of the running example, 5-fold cross-validation selects $p = 3$, while the model with the lowest test error is $p = 12$. _Why are they different?_
+
+  - Each fit uses only 48 points instead of 60, and high degrees suffer more from having less data.
+
+  - Each fold has only 12 validation points, so the scores are noisy and many degrees have almost the same estimated error.
+
+#figure(
+  [], // LEZ12 slide 11 -> image("asset/machine-learning-39.png", width: 45%),
+  caption: [
+    5-fold cross-validation error: single folds (blue) and their mean (black)
+  ]
+)
+
+- *Example (choosing by hand)*: Three folds of equal size give the following MSE.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: center + horizon,
+    table.header(
+      [*Degree*], [*Fold 1*], [*Fold 2*], [*Fold 3*], [*Mean*],
+    ),
+    [$p = 2$], [$0.12$], [$0.14$], [$0.10$], [$0.12$],
+    [$p = 5$], [$0.08$], [$0.11$], [$0.08$], [*$0.09$*],
+    [$p = 9$], [$0.05$], [$0.22$], [$0.06$], [$0.11$],
+  ),
+  caption: [Validation MSE of three candidates.]
+)
+
+  We select $p = 5$. Degree 9 is the best on two folds out of three, but it is very unstable. Then we refit $p = 5$ on all the development data and evaluate it on the test set.
+
+=== Splitting the Data Correctly
+\
+The validation data must simulate the situation in which the model will be used.
+
+- *Stratification*: Keep the class proportions roughly the same in every fold. With 90 negatives and 10 positives, each of the 5 folds contains 18 negatives and 2 positives. Without it, a fold might have no positives at all.
+
+- *Grouped Data*: If the model will be used on *new patients*, all the visits of a patient must stay in the same fold. Otherwise the model could recognize the patient instead of the disease, and the score would be too optimistic.
+
+- *Time-Ordered Data*: For forecasting, the validation data must come *after* the training data, otherwise we would be predicting the past from the future.
+
+- *Data Leakage*: This is the general name of the problem, that is, information from the validation or test data that reaches the training. It also happens with preprocessing: for example, the mean and variance used to standardize the features must be computed *only on the training part* of each fold.
+
+=== Evaluating the Tuning Procedure
+\
+- *Selection Bias in Tuning*: When we compare many settings, the best validation score is partly due to luck, since it may come from a favorable split. It is therefore an *optimistic* estimate, and the selected model must be evaluated on separate data.
+
+- *Nested Cross-Validation*: It is used when a single test set would be too small.
+
+  + Split the data into *outer* training and validation folds.
+
+  + Inside each outer training set, run an *inner* cross-validation to choose the hyperparameters.
+
+  + Refit on the outer training set and compute the score on the outer validation fold.
+
+  - The average of the outer scores estimates the performance of the *whole tuning procedure*, not of a specific model. Different outer folds can select different hyperparameters.
+
+  - *Cost*: With $K_"out"$ outer folds, $K_"in"$ inner folds, and $m$ candidates we need $K_"out" (K_"in" dot m + 1)$ fits.
+
+=== Classification Metrics
+\
+- *Accuracy*: The fraction of correct predictions. It is misleading when the classes are *imbalanced*. If only 10 cases out of 100 are positive, predicting always negative gives 90% accuracy, but misses all the positives.
+
+- *Confusion Matrix*: It separates the different types of error. The following classifier also has 90% accuracy, but it is clearly more useful.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: center + horizon,
+    table.header(
+      [], [*Predicted Positive*], [*Predicted Negative*],
+    ),
+    [*Actual Positive*], [6 (TP)], [4 (FN)],
+    [*Actual Negative*], [6 (FP)], [84 (TN)],
+  ),
+  caption: [Confusion matrix of a binary classifier.]
+)
+
+- *Precision*: _Of the predicted positives, how many are correct?_ $ P = frac("TP", "TP" + "FP") = 6/12 = 0.50 $
+
+- *Recall*: _Of the actual positives, how many are found?_ $ R = frac("TP", "TP" + "FN") = 6/10 = 0.60 $
+
+- *Which one matters more?* It depends on the cost of the errors.
+
+  - *Quick Web Search*: We only look at the first results, so they must be relevant. *Precision* matters more.
+
+  - *Legal Case Search*: We cannot miss any relevant ruling, and we accept to read some useless ones. *Recall* matters more.
+
+- *Decision Threshold*: If the classifier returns a score, moving the threshold changes the confusion matrix. A higher threshold gives fewer predicted positives, so usually higher precision and lower recall. Plotting all the pairs we obtain the *precision-recall curve*.
+
+- *$F_beta$ Score*: A weighted harmonic mean of precision and recall, with $beta > 0$. $ F_beta = frac((1 + beta^2) P R, beta^2 P + R), quad quad F_1 = frac(2 P R, P + R) = frac(2 "TP", 2 "TP" + "FP" + "FN") $
+
+  - $beta > 1$ gives more weight to *recall*, $beta < 1$ to *precision*.
+
+  - _Why the harmonic mean?_ It is close to the smaller of the two values, so a model cannot get a good score by having only one of them high. With $P = 1$ and $R = 0.01$ the arithmetic mean is about $0.5$, while $F_1 approx 0.02$.
+
+  - *Example*: With TP = 6, FP = 6, and FN = 4 we have $F_1 = 12/22 approx 0.545$. Since here recall is higher than precision, $F_2 approx 0.577$ is higher and $F_0.5 approx 0.517$ is lower.
+
+#pagebreak()
+
+== Multiclass Classification
+
+A *single-label multiclass* predictor assigns exactly one of $L > 2$ classes, for example apple, orange, or pear. $ h(x) in {1, ..., L} $ Some models handle many classes directly, such as decision trees and neural networks with $L$ output units. Binary models such as SVMs need a *reduction* to several binary problems.
+
+=== Binary Reductions
+\
+- *One-vs-Rest (OvR)*: For each class $c$ we train a binary classifier with $c$ as positive and *all the other classes* as negative. The class with the highest score wins. $ hat(y) = arg max _(c in {1,...,L}) s_c (x) $
+
+  - *Example*: With three classes we train A vs. B+C, B vs. A+C, and C vs. A+B. If the scores are $(0.6, 1.1, -0.2)$, the prediction is B.
+
+  - It trains $L$ classifiers, each on the whole training set.
+
+  - #underline()[*Note*]: The scores come from classifiers trained separately, so they can have different scales and must be made comparable. Moreover, each binary problem is imbalanced, since one class is against all the others.
+
+- *One-vs-One (OvO)*: We train a binary classifier for *each pair* of classes, using only the examples of those two classes. Each classifier votes for one class, and the class with the most votes wins. $ "Number of classifiers" = binom(L, 2) = frac(L(L-1), 2) $
+
+  - *Example*: If the winners of A vs. B, A vs. C, and B vs. C are B, A, and B, the prediction is B with two votes.
+
+  - *Ties*: They are possible. If A beats B, B beats C, and C beats A, every class has one vote. The tie can be broken using the scores of the classifiers.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1.2fr, 1.2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Strategy*], [*Binary Fits*], [*Data per Fit*], [*Prediction*],
+    ),
+    [*One-vs-Rest*], [$L$], [All the examples], [Largest class score],
+    [*One-vs-One*], [$L(L-1) \/ 2$], [Only two classes], [Pairwise votes],
+  ),
+  caption: [Comparison between One-vs-Rest and One-vs-One.]
+)
+
+- *Which one for SVMs?* OvO trains more classifiers, but each one is smaller. Since the training cost of a kernel SVM grows more than linearly with the number of examples, OvO is often practical. With $L = 10$ balanced classes, OvR solves 10 problems of size $n$, while OvO solves 45 problems of size $n \/ 5$.
+
+  - #underline()[*Note*]: In scikit-learn `SVC` always trains OvO. The option `decision_function_shape="ovr"` only changes the shape of the returned scores, not the training.
+
+=== Multiclass Evaluation
+\
+- *Multiclass Confusion Matrix*: Rows are the true labels and columns the predicted ones. The diagonal contains the correct predictions. The *support* of a class is the number of its examples.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: center + horizon,
+    table.header(
+      [], [*Pred. A*], [*Pred. B*], [*Pred. C*], [*Support*],
+    ),
+    [*True A*], [*2*], [2], [0], [4],
+    [*True B*], [1], [*2*], [0], [3],
+    [*True C*], [0], [0], [*3*], [3],
+    [*Total*], [3], [4], [3], [10],
+  ),
+  caption: [Confusion matrix with three classes and 10 examples.]
+)
+
+- *Precision and Recall by Class*: We consider one class at a time as positive. *Precision* divides the diagonal value by the *column* total, *recall* by the *row* total.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: center + horizon,
+    table.header(
+      [*Class*], [*Precision*], [*Recall*], [$F_1$],
+    ),
+    [*A*], [$2\/3$], [$2\/4$], [$4\/7$],
+    [*B*], [$2\/4$], [$2\/3$], [$4\/7$],
+    [*C*], [$3\/3$], [$3\/3$], [$1$],
+  ),
+  caption: [Metrics by class for the previous confusion matrix.]
+)
+
+  - Class A has a higher precision than recall because two of its examples are predicted as B (false negatives), while only one B is predicted as A (false positive).
+
+- *Macro Average*: Compute the metric for each class, then average with *equal weight for each class*. $ R_"macro" = frac(2\/4 + 2\/3 + 3\/3, 3) approx 0.722 $
+
+- *Micro Average*: Sum the counts over all the classes, then compute the metric once, so with *equal weight for each example*. $ R_"micro" = frac(2 + 2 + 3, 4 + 3 + 3) = 0.700 $
+
+  - In single-label classification micro precision, recall, and $F_1$ are all *equal to the accuracy*. In fact, each error is at the same time a false positive for one class and a false negative for another, so FP and FN have the same total.
+
+  - Macro recall is also called *balanced accuracy*.
+
+- *Which average?* With imbalanced classes the micro average is dominated by the frequent ones. If a rare class matters as much as the others, we use a macro average, such as macro-$F_1$. In that case we should also look at recall, precision, and support of each class, because with few examples the scores are very noisy.
+
+=== Example: Tuning an RBF SVM
+\
+The whole procedure on the Iris dataset, which has three classes. We reserve a test set, choose $C$ and $gamma$ with stratified cross-validation, and use macro-$F_1$ as the metric.
+
+```python
+from sklearn.datasets import load_iris
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVC
+from sklearn.metrics import classification_report, confusion_matrix
+
+X, y = load_iris(return_X_y=True)
+X_dev, X_test, y_dev, y_test = train_test_split(
+    X, y, test_size=0.25, stratify=y, random_state=42
+)
+
+# Model selection on the development set
+folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+grid = {"C": [0.1, 1, 10], "gamma": [0.01, 0.1, 1]}
+search = GridSearchCV(SVC(kernel="rbf"), grid,
+                      cv=folds, scoring="f1_macro")
+search.fit(X_dev, y_dev)
+print(search.best_params_, search.best_score_)
+
+# Final evaluation on the test set
+pred = search.predict(X_test)
+print(confusion_matrix(y_test, pred))
+print(classification_report(y_test, pred, digits=3))
+```
+
+- *Grid Search*: It tries all the combinations of the listed values, here $3 times 3 = 9$ candidates with 5 fits each, so 45 fits.
+
+- *Refit*: By default `GridSearchCV` retrains the best setting on all the development data, so `search.predict` already uses the final model.
+
+- *Result*: The best setting is $C = 10$ and $gamma = 0.01$, with a cross-validation macro-$F_1$ of about $0.981$. On the test set it is about $0.949$, with 2 errors out of 38, both between the second and the third species. The test score is lower than the validation one, which is consistent with the selection bias seen before, although with so few examples part of the difference is just noise.
+
+- *Report*: It shows precision, recall, $F_1$, and support for each class. The values outside the diagonal of the confusion matrix show which classes are confused.
+
+#pagebreak()
+
+== Data Preprocessing & Feature Engineering
+
+A model does not see the real objects, but only their *representation*. Choosing the representation is part of model selection, exactly like choosing $C$ or $gamma$:
+
+- *Encoding*: Determines how the model sees the categories.
+
+- *Scaling*: Changes the distances between examples, so it can change the predictions.
+
+- *Feature Selection and Extraction*: Change the coordinates available to the model.
+
+=== The Supervised Learning Pipeline
+\
++ Define the target, the *prediction time*, and the evaluation metric.
+
++ Collect the data, inspect its structure, and define the split.
+
++ Use validation to compare preprocessing and model settings. Each candidate is fitted only on the training part of each split.
+
++ Refit the selected pipeline on all the development data.
+
++ Evaluate it on the test set.
+
+- *Prediction Time*: Every input feature must be available *when the prediction is made*. For example, to predict at admission whether a patient will be hospitalized for long, we cannot use the drugs prescribed during the stay. This is another form of data leakage.
+
+=== Objects and Feature Types
+\
+#figure(
+  table(
+    columns: (1fr, 1.8fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Object*], [*Possible Representation*],
+    ),
+    [Patient record], [Vector of measurements and encoded attributes],
+    [Document], [Sequence of tokens or bag of word counts],
+    [Image or video], [Tensor of pixels, with a time dimension for videos],
+    [Molecule], [Graph or vector of structural descriptors],
+    [Web page], [Combination of text, images, and metadata],
+  ),
+  caption: [Representations of common objects.]
+)
+
+A model can use explicit features or, as seen with kernel methods, a kernel defined directly on structured objects.
+
+#figure(
+  table(
+    columns: (0.7fr, 1.4fr, 1.4fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Type*], [*Example*], [*Meaningful Comparisons*],
+    ),
+    [*Nominal*], [Car brand], [Equality],
+    [*Ordinal*], [Corporal, sergeant, lieutenant], [Order],
+    [*Interval*], [Temperature in °C], [Order and differences],
+    [*Ratio*], [Mass in kg], [Order, differences, and ratios],
+  ),
+  caption: [Feature types and the comparisons they allow.]
+)
+
+- *Ordinal is not Interval*: Military ranks have an order, but the "distance" between two ranks is not defined. In the same way, on a 0-10 rating scale the gap from 2 to 3 may not mean the same as the gap from 8 to 9.
+
+- *Interval is not Ratio*: 20 °C is not "twice as hot" as 10 °C, because the zero is conventional. 20 kg is twice as heavy as 10 kg, because the zero means absence of mass.
+
+=== Encoding Categorical Features
+\
+- *Integer Codes*: Replacing the categories with $0, 1, 2$ imposes an order and *equal gaps*. For nominal features this information is false, since Ford is not "between" Fiat and Toyota.
+
+- *One-Hot Encoding*: One binary coordinate for each category, with a separate block for each feature.
+
+#figure(
+  table(
+    columns: (1.5fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1.6fr, 1fr),
+    inset: 5pt,
+    align: center + horizon,
+    [], table.cell(colspan: 3)[*Brand*], table.cell(colspan: 3)[*Color*], table.cell(colspan: 2)[*Type*],
+    [], [Fiat], [Toyota], [Ford], [White], [Black], [Red], [Subcompact], [Sports],
+    [*Car 1*], [0], [1], [0], [0], [0], [1], [1], [0],
+    [*Car 2*], [0], [0], [1], [0], [1], [0], [0], [1],
+  ),
+  caption: [One-hot encoding of a red subcompact Toyota and of a black Ford sports car.]
+)
+
+  - The two cars differ in all three features, and therefore in 6 coordinates: *two for each feature* that changes.
+
+  - *Geometry*: Within a block, the squared distance between two different categories is always $2$. All the categories are *equally distant*, which is right for nominal features.
+
+  - *Unseen Categories*: The vocabulary is fixed during training. In scikit-learn, with `handle_unknown="ignore"` a new category gives a block of zeros.
+
+```python
+from sklearn.preprocessing import OneHotEncoder
+
+enc = OneHotEncoder(handle_unknown="ignore")
+enc.fit([["Fiat"], ["Toyota"], ["Ford"]])
+enc.get_feature_names_out(["brand"])
+# brand_Fiat, brand_Ford, brand_Toyota
+
+enc.transform([["Toyota"], ["Volvo"]]).toarray()
+# array([[0., 0., 1.],
+#        [0., 0., 0.]])
+```
+
+- *Cumulative Encoding*: Suitable for *ordinal* features. For a level $r$ from 0 to 10, the coordinate $k$ indicates whether $r >= k$, for $k = 1, ..., 10$. $ 5 & --> (1,1,1,1,1,0,0,0,0,0) \ 7 & --> (1,1,1,1,1,1,1,0,0,0) $
+
+  - *Linear Models*: Going from 5 to 7 adds $w_6 + w_7$ to the score. Each step has its own weight, so the gaps are *learned* instead of being fixed.
+
+  - *k-NN*: Each step crossed adds 1 to the squared distance. Closer levels are closer in the new space, unlike in one-hot encoding.
+
+=== Missing Values
+\
+- *Why is the value missing?* The absence can itself be informative. For example, a medical test may be missing because the doctor did not consider it necessary.
+
+- *Imputation*: Simple baselines are:
+
+  - *Numeric Features*: The *median*, which is robust to outliers. For the training values $(20, 30, 100)$ a missing value becomes 30, while the mean would give 50.
+
+  - *Categorical Features*: The most frequent category, or a dedicated one such as "missing".
+
+- *Missingness Indicator*: An additional binary feature that tells whether the value was missing, so that the model can use this information.
+
+- #underline()[*Note*]: The imputation statistics are computed on the *training data* only, and the strategy is chosen by validation like any other hyperparameter.
+
+=== Discretization and Derived Features
+\
+- *Binarization* (`Binarizer`): Turns a measurement into a threshold indicator, such as "age $>=$ 18".
+
+- *Binning* (`KBinsDiscretizer`): Divides a continuous feature into intervals, with *equal width* or with boundaries based on *quantiles* (about the same number of examples in each bin).
+
+  - *Trade-off*: It helps linear models to express threshold effects, but the differences inside a bin are lost.
+
+- *User-Defined Functions* (`FunctionTransformer`): For example $log(1 + x)$ for non-negative counts, which reduces the influence of very large values.
+
+=== Feature Scaling
+\
+Features with large numerical values dominate distances and dot products, even when they are not more important. For each numeric column $j$ we compute the statistics on the $n$ *training* examples. $ mu_j = frac(1,n) sum^n _(i=1) x_(i j), quad quad s_j = sqrt(frac(1,n) sum^n _(i=1) (x_(i j) - mu_j)^2) $
+
+- *Centering*: $x_(i j) --> x_(i j) - mu_j$, so the column has zero mean.
+
+- *Standardization*: The column has zero mean and unit variance. $ x_(i j) --> frac(x_(i j) - mu_j, s_j), quad s_j > 0 $
+
+  - A constant column has $s_j = 0$. In this case `StandardScaler` uses 1 as scale factor.
+
+  - Centering *sparse data* would generally make it dense, because the zeros become $-mu_j$. In this case we scale without centering.
+
+- *Min-Max Scaling*: Maps the training values to $[0,1]$. $ x_j --> frac(x_j - a_j, b_j - a_j), quad a_j = min_"train" x_j, quad b_j = max_"train" x_j $
+
+  - New values can fall outside $[0,1]$. If the training minimum is 10 and the maximum is 30, the value 40 becomes $30\/20 = 1.5$.
+
+  - It depends only on the two extreme values, so it is very sensitive to *outliers*.
+
+- *Example (scaling changes the nearest neighbor)*: Let the query be $x = (0,0)$ and the candidates $A = (1, 40)$ and $B = (4, 10)$, with training standard deviations $(1, 20)$.
+
+#figure(
+  table(
+    columns: (1.4fr, 1fr, 1fr, 0.8fr),
+    inset: 8pt,
+    align: center + horizon,
+    table.header(
+      [*Space*], [*Distance² from A*], [*Distance² from B*], [*Nearest*],
+    ),
+    [*Original*], [$1^2 + 40^2 = 1601$], [$4^2 + 10^2 = 116$], [B],
+    [*Standardized*], [$1^2 + 2^2 = 5$], [$4^2 + 0.5^2 = 16.25$], [A],
+  ),
+  caption: [Squared distances before and after standardization.]
+)
+
+  In the original space the second feature decides alone. The training means do not matter, because they *cancel out* in the difference between two points.
+
+- *Effect on the RBF Kernel*: If $T$ is the standardization: $ K(T(x), T(z)) = exp(-gamma sum_j frac((x_j - z_j)^2, s_j^2)) $
+
+  - The scaling sets the *relative* weight of each feature, while $gamma$ controls the *overall* range of the similarity. This is why scaler, $C$, and $gamma$ must be chosen together.
+
+- *Which models need scaling?*
+
+  - *Sensitive*: k-NN, SVM, PCA, models with $L_1$ or $L_2$ penalties, and neural networks (gradient descent converges better).
+
+  - *Not Sensitive*: Decision trees, because each test uses only the *order* of the values of one feature.
+
+=== Row Normalization and Cosine Similarity
+\
+Scaling works on the *columns* (features). Normalization works on the *rows* (examples), making each one a unit vector.
+
+- *$L_2$ Normalization*: For a nonzero row, $hat(x) = x \/ norm(x)$. The dot product becomes the *cosine similarity*. $ hat(x) dot hat(z) = frac(x dot z, norm(x) norm(z)) = cos theta $
+
+  - *Example (bag of words)*: The count vectors $(1,2,0)$ and $(2,4,0)$ become identical. The second document is longer, but uses the words in the same proportions.
+
+  - Each row is normalized independently, so no training statistics are needed. The cosine is undefined for a zero vector, and `Normalizer` leaves it unchanged.
+
+- *$k$-Nearest Neighbors*: It is a good example of an algorithm that depends completely on the distances.
+
+  + Compute the distance between the query and all the training points.
+
+  + Find the $k$ closest ones.
+
+  + Predict the majority class among them.
+
+#figure(
+  image("asset/machine-learning-40.png", width: 40%),
+  caption: [
+    3-NN: the upper query (red) is assigned to the green class, the lower one to the blue class
+  ]
+)
+
+- *Euclidean Distance and Cosine*: For two *unit* vectors: $ norm(hat(x) - hat(z))^2 = norm(hat(x))^2 + norm(hat(z))^2 - 2 hat(x) dot hat(z) = 2 - 2 hat(x) dot hat(z) $ A smaller distance corresponds to a larger cosine, so after $L_2$ normalization the two criteria give the *same nearest neighbors* (up to ties). Without normalization this is not true, because the norms also matter.
+
+#figure(
+  image("asset/machine-learning-41.png", width: 35%),
+  caption: [
+    After $L_2$ normalization all the points lie on the unit circle, and only the angle matters
+  ]
+)
+
+=== Data Leakage and Pipelines
+\
+- *Incorrect Cross-Validation*: Fit the scaler on all the data, then split into folds. The validation examples influence the representation used in training.
+
+- *Correct Cross-Validation*: For each split, fit the scaler *only on the training part*, then use it to transform both the training and the validation part.
+
+  - *Example*: The training values are $(0, 2)$ and the validation value is 10. The mean to use is $1$, not $4$, and the validation value becomes $10 - 1 = 9$.
+
+  - The same rule holds for *everything that is learned from the data*: imputation, one-hot vocabulary, feature selection, and PCA.
+
+- *Pipeline*: It joins the preprocessing and the model into a single object. Cross-validation then refits the *whole pipeline* in each fold, and leakage is avoided automatically. With `ColumnTransformer` numeric and categorical columns receive different treatments.
+
+```python
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.model_selection import cross_val_score, train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.svm import SVC
+
+numeric = Pipeline([
+    ("impute", SimpleImputer(strategy="median")),
+    ("scale", StandardScaler()),
+])
+categorical = make_pipeline(
+    SimpleImputer(strategy="most_frequent"),
+    OneHotEncoder(handle_unknown="ignore"),
+)
+prep = ColumnTransformer([
+    ("num", numeric, ["Age", "Fare"]),
+    ("cat", categorical, ["Sex", "Embarked", "Pclass"]),
+])
+
+data = pd.read_csv("train.csv")  # Labeled Titanic data
+X, y = data.drop(columns="Survived"), data["Survived"]
+X_dev, X_test, y_dev, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=42
+)
+model = Pipeline([("prep", prep), ("svc", SVC(C=1, gamma=0.1))])
+scores = cross_val_score(
+    model, X_dev, y_dev, cv=5, scoring="balanced_accuracy"
+)
+print(scores.mean(), scores.std())
+```
+
+- *Choosing the Scaler with $C$ and $gamma$*: The steps of the pipeline can also be hyperparameters. The names are joined with a double underscore, and `"passthrough"` means no scaling.
+
+```python
+from sklearn.model_selection import GridSearchCV
+from sklearn.preprocessing import MinMaxScaler
+
+grid = {
+    "prep__num__scale": [StandardScaler(), MinMaxScaler(), "passthrough"],
+    "svc__C": [1, 10],
+    "svc__gamma": [0.01, 0.1],
+}
+search = GridSearchCV(model, grid, cv=5, scoring="balanced_accuracy")
+search.fit(X_dev, y_dev)
+print(search.best_params_)
+```
+
+  - It compares $3 times 2 times 2 = 12$ configurations on the same folds, then refits the best pipeline on all the development data. Only at the end is it evaluated on the test set.
+
+  - #underline()[*Note*]: To compare two pipelines, it is better to look at the scores *fold by fold* and not only at the means, since some folds are harder than others for every model.
+
+#pagebreak()
+
+== Dimensionality Reduction
+
+Fewer features can make a model faster, easier to interpret, and less prone to overfitting. There are two ways to reduce them.
+
+- *Feature Selection*: Keeps a subset of the existing features, which preserve their original meaning. $ (x_1, x_2, x_3) --> (x_1, x_3) $
+
+- *Feature Extraction*: Builds new features by combining the original ones. PCA and the hidden layers of a neural network are examples. $ (x_1, x_2, x_3) --> ((x_1 + x_2) \/ 2, x_3) $
+
+=== Feature Selection
+\
+#figure(
+  table(
+    columns: (0.7fr, 1.6fr, 1.2fr, 1.4fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Method*], [*Idea*], [*Example*], [*Pros and Cons*],
+    ),
+    [*Filter*], [Ranks the features with a criterion independent of the model], [Mutual information with the label], [Fast, but can miss features that are useful only together],
+    [*Wrapper*], [Compares subsets using the performance of the model], [RFE, RFECV], [Adapted to the model, but expensive],
+    [*Embedded*], [Selects the features during training], [$L_1$ penalty], [A single training, but tied to the type of model],
+  ),
+  caption: [Families of feature selection methods.]
+)
+
+- *RFE (Recursive Feature Elimination)*: Trains the model, removes the least important features, and repeats. *RFECV* also chooses how many to keep by cross-validation.
+
+- *Mutual Information*: It is the same quantity as the *Information Gain* of decision trees, measured between a feature and the label.
+
+- #underline()[*Note*]: A smaller subset is not always better. It must be compared with the full set of features on the same validation splits.
+
+=== $L_1$ Penalty (Lasso)
+\
+- *Lasso Objective*: Linear regression with a penalty on the absolute values of the weights. $ min_(w,b) frac(1, 2n) sum^n _(i=1) (y_i - w dot x_i - b)^2 + lambda sum_j |w_j| $
+
+- *Why does it give exact zeros?* Consider a single weight, where $a$ is the value without penalty. $ min_w 1/2 (w - a)^2 + lambda |w| ==> w^* = "sign"(a) max(0, |a| - lambda) $ The penalty moves the weight toward zero by $lambda$, and stops at zero. This is called *soft thresholding*.
+
+  - *Example*: With $lambda = 1$, $a = 0.6$ gives $w^* = 0$, while $a = 1.4$ gives $w^* = 0.4$.
+
+- *Comparison with $L_2$*: With the penalty $lambda/2 w^2$ the solution is $w^* = a \/ (1 + lambda)$. The weight is *reduced proportionally*, but it is never exactly zero if $a != 0$.
+
+  - _Intuition_: Near zero the derivative of $w^2$ vanishes, so the push toward zero disappears. The slope of $|w|$ is constant, so the push remains until the weight is zero.
+
+- *Effect of $lambda$*: A larger $lambda$ gives fewer nonzero weights. It is chosen by validation, after scaling the features, because the penalty depends on their units.
+
+=== Principal Component Analysis (PCA)
+\
+PCA finds the orthogonal directions along which the data varies the most, and projects the data on the first ones. It is *unsupervised*: it does not use the labels.
+
+- *Algorithm*:
+
+  + Center the training data.
+
+  + Find the unit direction with the *maximum variance* of the projections.
+
+  + Repeat, with the constraint of being orthogonal to the previous directions.
+
+  + Keep the first $r$ projection coordinates.
+
+#figure(
+  image("asset/machine-learning-42.png", width: 40%),
+  caption: [
+    Principal directions of a dataset, where the longer arrow is the direction of maximum variance
+  ]
+)
+
+- *Connection with the Eigenvectors*: Let $S = frac(1,n) sum^n _(i=1) x_i x_i^T$ be the covariance matrix of the centered data. The variance of the projections on $v$ is $v^T S v$, so the first direction solves $ max_v v^T S v quad "subject to" quad norm(v) = 1 $ With a Lagrange multiplier $lambda$, setting the gradient to zero gives $ S v = lambda v ==> v^T S v = lambda $ The directions are the *eigenvectors* of $S$, and each eigenvalue is the *variance* along its direction. The first component has the largest eigenvalue.
+
+- *Projection and Reconstruction*: For a centered point $x$, the *score* on the component $k$ is $x dot v_k$. Using the first $r$ components, the point is approximated by $ hat(x) = sum^r _(k=1) (x dot v_k) v_k $ Among all the linear projections on $r$ dimensions, PCA is the one with the *minimum squared reconstruction error*.
+
+- *Explained Variance*: The fraction of the total variance kept by the first $r$ components. $ frac(sum^r _(k=1) lambda_k, sum^d _(k=1) lambda_k) $
+
+- *Example*: Let the centered data have covariance $ S = mat(3, 2; 2, 3), quad v_1 = frac(1, sqrt(2)) vec(1, 1), quad v_2 = frac(1, sqrt(2)) vec(1, -1) $
+
+  - The eigenvalues are $lambda_1 = 5$ and $lambda_2 = 1$. In fact $S v_1 = 5 v_1$ and $S v_2 = v_2$.
+
+  - Keeping only the first component preserves $5 \/ (5 + 1) approx 83%$ of the variance.
+
+  - The point $x = (2, 0)$ has score $x dot v_1 = sqrt(2)$ on the first component.
+
+  - Its reconstruction is $hat(x) = sqrt(2) v_1 = (1, 1)$. The error is $x - hat(x) = (1, -1)$, which lies entirely along the discarded direction $v_2$.
+
+=== PCA in Practice
+\
+- *Scaling*: PCA centers the data but does not scale it. If the features have different units, the one with the largest numbers dominates the first component, so we usually standardize before.
+
+- *Uncorrelated Scores*: On the training data the scores of different components have zero correlation. This does not mean that they are *independent*, which is a stronger property.
+
+- *Variance is not Predictive Power*: The first component can be useless for predicting the target, and a direction with low variance can be decisive. For example, two classes can be elongated in the same direction and separated along the perpendicular one.
+
+- *Choosing the Dimension*: If the goal is prediction, $r$ is a hyperparameter to choose by validation. PCA must be fitted *inside each training fold*, like any other preprocessing step.
+
+#pagebreak()
+
+== Representation Learning
+
+*Representation learning* transforms the input data into representations that make the relevant structure easier to use for tasks such as classification and prediction. In feature engineering we design the features by hand, while here they are *learned from the data*.
+
+- _Why is it important?_ The performance of a model depends heavily on how its inputs are represented.
+
+- _What makes a representation useful?_
+
+  - *Smoothness*: Similar inputs have similar representations or predictions.
+
+  - *Multiple Explanatory Factors*: Different coordinates describe different aspects of the data.
+
+  - *Hierarchy of Factors*: Abstract concepts are built from simpler ones.
+
+  - *Sparsity*: Only a few features are active for each example.
+
+=== PCA as a Change of Basis
+\
+We already saw PCA as the search for the directions of maximum variance. The same result can be obtained by asking for a basis in which the features are *uncorrelated*.
+
+Let $X in RR^(d times n)$ be the centered data matrix. PCA expresses the data in a new basis through an orthogonal matrix $P in RR^(d times d)$: $ hat(X) = P X $
+
+- #underline()[*Note*]: Here the *examples are the columns* of $X$, while in least squares they were the rows.
+
+- *Interpretations*:
+
+  - *Algebraic*: Multiplying by $P$ gives the new coordinates.
+
+  - *Geometric*: $P$ is an orthogonal transformation, so it preserves lengths and angles.
+
+  - *Basis*: The rows of $P$ are the vectors of the new basis.
+
+- _What makes $P$ a good basis?_ Measured data has two problems: *noise* and *redundancy*. Suppose we film a ball attached to a spring with three cameras. We record 6 coordinates (two for each camera), but the motion is along a single line.
+
+  - *Redundancy*: The 6 coordinates describe the same motion. Without noise, one coordinate along the line would be enough.
+
+  - *Noise*: The scatter perpendicular to the line can be treated as measurement noise. The noise along the line cannot be separated from the signal.
+
+  - *Signal-to-Noise Ratio*: $"SNR" = sigma_"signal" \/ sigma_"noise"$. The higher it is, the cleaner the measurement.
+
+#figure(
+  image("asset/machine-learning-43.png", width: 45%),
+  caption: [
+    Three cameras recording the motion of a ball on a spring along one direction
+  ]
+)
+
+- *Covariance Matrix*: It describes both problems. $ S_X = frac(1,n) X X^T in RR^(d times d) $
+
+  - The diagonal entries are the *variances* of the single features.
+
+  - The off-diagonal entries are the *covariances* between pairs of features, so they measure the linear redundancy.
+
+- *Goal of PCA*: Find an orthogonal $P$ such that the covariance $S_hat(X)$ of the new coordinates is *diagonal*, meaning that different coordinates have zero covariance.
+
+- *Derivation*:
+
+  + We write the new covariance as a function of $P$: $ S_hat(X) = frac(1,n) hat(X) hat(X)^T = frac(1,n) (P X)(P X)^T = frac(1,n) P (X X^T) P^T = frac(1,n) P A P^T $ where $A = X X^T$ is symmetric and positive semidefinite.
+
+  + By the *spectral theorem* $A = E D E^T$, where $D$ is diagonal and contains the eigenvalues (all non-negative), and the columns of $E$ are the orthonormal eigenvectors.
+
+  + We choose $P = E^T$, so $A = P^T D P$. Since $P P^T = I$: $ S_hat(X) = frac(1,n) P (P^T D P) P^T = frac(1,n) (P P^T) D (P P^T) = frac(1,n) D $
+
+  - The rows of $P$ are the *principal directions*, the rows of $hat(X)$ contain the *scores*, and the variance of the component $j$ is $D_(j j) \/ n$.
+
+- *Dimensionality Reduction*: We keep only the $k << d$ rows of $P$ with the largest eigenvalues, obtaining $P_k in RR^(k times d)$.
+
+  - *Projection*: $X_k = P_k X in RR^(k times n)$.
+
+  - *Reconstruction*: $P_k^T X_k$, to which we add the training mean to go back to the original coordinates.
+
+  - *Optimality*: $P_k$ minimizes the squared reconstruction error. $ min_(P in RR^(k times d)) norm(X - P^T P X)^2 _F quad "subject to" quad P P^T = I_(k times k) $
+
+  - *Value of the Error*: It is the total variance of the discarded directions, so it cannot increase as $k$ grows. $ frac(1,n) norm(X - P_k^T P_k X)^2 _F = frac(1,n) sum^d _(j=k+1) D_(j j) $
+
+- *Algorithm*:
+
+  + Center the data by subtracting the training mean $mu$.
+
+  + Compute the eigendecomposition $X X^T = E D E^T$ and set $P = E^T$.
+
+  + Build $P_k$ with the rows associated with the $k$ largest eigenvalues.
+
+  + Transform a new point with $P_k (x - mu)$, using the *training* mean.
+
+  - #underline()[*Note*]: In practice PCA is computed with the *SVD* of $X$, without building $X X^T$, which is more stable numerically.
+
+#figure(
+  image("asset/machine-learning-44.png", width: 65%),
+  caption: [
+    Projection of 3D data on the first two principal directions
+  ]
+)
+
+- *Applications*: Data compression, visualization in 2 or 3 dimensions, noise reduction, and change of coordinates before another model. The explained variance alone does not measure how useful the features are for prediction.
+
+=== Kernel PCA
+\
+PCA only finds *linear* structures. As with SVMs, we can apply it in a feature space using the *kernel trick*.
+
+- *Algorithm*:
+
+  + Compute the Gram matrix $K_(i j) = k(x_i, x_j)$, which implicitly maps the data through $phi$.
+
+  + *Center in feature space*. We cannot subtract the mean of $phi(x_i)$ explicitly, but we can do it on the Gram matrix: $ K_c = H K H, quad H = I - frac(1,n) bold(1) bold(1)^T $
+
+  + Compute the eigenvectors $a_k$ (with unit norm) and the eigenvalues $mu_k$ of $K_c$. The score of the example $i$ on the component $k$ is $sqrt(mu_k) (a_k)_i$.
+
+  - The new coordinates can be *non-linear* functions of the original inputs.
+
+- *Example*: With two concentric spheres, linear PCA only projects them and they stay overlapped. Kernel PCA with a Gaussian kernel separates them.
+
+- *Limits*: The matrix is $n times n$ instead of $d times d$, so it is expensive with many examples. Reconstructing a point in the original space is also not immediate, since we do not know $phi$ explicitly.
+
+#figure(
+  image("asset/machine-learning-45.png", width: 90%),
+  caption: [
+    Two concentric spheres (left), linear PCA (center), and kernel PCA (right)
+  ]
+)
+
+=== Autoencoders
+\
+An *autoencoder (AE)* is a neural network trained to *reconstruct its own input*. It does not need labels, because the target is the input itself.
+
+- *Encoder*: Maps the input to an internal representation, called *code*.
+
+- *Decoder*: Reconstructs the input from the code.
+
+- *Bottleneck*: If the code has fewer dimensions than the input (*undercomplete* autoencoder), the network cannot simply copy the input and must learn its most important structure. After training, the decoder can be removed and the code used as a representation.
+
+#figure(
+  image("asset/machine-learning-46.png", width: 35%),
+  caption: [
+    Autoencoder architecture
+  ]
+)
+
+- *Single Hidden Layer*: The encoder has parameters $theta = (W, b)$ and the decoder $theta' = (W', b')$, with activation functions $s_1$ and $s_2$. $ h = f_theta (x) = s_1 (W x + b), quad quad hat(x) = g_theta' (h) = s_2 (W' h + b') $
+
+- *Training Objective*: The average *reconstruction loss*, for example the squared error. The gradients are computed with backpropagation. $ J(theta, theta') = frac(1,n) sum _(x in X) L(x, g_theta' (f_theta (x))), quad quad L(x, hat(x)) = norm(x - hat(x))^2 $
+
+- *Deep Autoencoders*: They use several layers in the encoder, the decoder, or both. With non-linear activations they perform a *non-linear dimensionality reduction*.
+
+  - The possible reconstructions are the outputs of the decoder, and they can form a curved surface. The reconstruction is not necessarily the point of the surface closest to the input.
+
+#figure(
+  image("asset/machine-learning-47.png", width: 40%),
+  caption: [
+    Deep autoencoder
+  ]
+)
+
+- *Autoencoders and PCA*: A *linear* undercomplete autoencoder with squared error learns, at its global optimum, the *same subspace* as PCA. Its axes can be different: they are not necessarily orthogonal or sorted by variance. A non-linear autoencoder can also follow curved structures.
+
+#figure(
+  image("asset/machine-learning-48.png", width: 75%),
+  caption: [
+    Projection on a curve (left), and comparison between PCA and a non-linear autoencoder (right)
+  ]
+)
+
+=== Regularized Autoencoders
+\
+A basic autoencoder can overfit, and if the code is large it can learn to copy the input. *Regularized autoencoders* modify the objective or the inputs to obtain useful properties, even with a code larger than the input. With an explicit penalty: $ J(theta, theta') = frac(1,n) sum _(x in X) L(x, g_theta' (f_theta (x))) + Omega(theta, theta') $
+
+- *Sparse Autoencoders*: For each example, most entries of the code must be zero or close to zero. We use an $L_1$ penalty on the *activations* (not on the weights, as in Lasso). $ Omega(theta, theta') = frac(lambda, n) sum^n _(j=1) sum_i |[f_theta (x_j)]_i| $ An $L_2$ penalty would reduce the activations without producing exact zeros, for the same reason seen with Lasso.
+
+- *Denoising Autoencoders (DAE)*: They learn to reconstruct *clean* data from *corrupted* inputs.
+
+  + Sample a corrupted input $x'$ from a distribution $q(x' mid(|) x)$, for example by adding noise or removing some pixels.
+
+  + Encode the corrupted input, $h = f_theta (x')$.
+
+  + Decode $hat(x) = g_theta' (h)$ and compare it with the *clean* input $x$.
+
+  - Copying the input is no longer a good solution, so the network must learn how the features depend on each other.
+
+#figure(
+  image("asset/machine-learning-49.png", width: 65%),
+  caption: [
+    Denoising autoencoder
+  ]
+)
+
+- *Contractive Autoencoders*: The code must change little when the input changes slightly. The penalty is the squared norm of the derivatives of the code with respect to the input: $ Omega = frac(lambda, n) sum_(x in X) norm(frac(partial f_theta (x), partial x))^2 _F $
+
+- *Variational Autoencoders (VAE)*: They are *generative models*. The encoder produces a probability distribution over the codes instead of a single code, and new examples are generated by sampling a code and decoding it.
+
+#pagebreak()
+
+== Convolutional Neural Networks
+
+*Convolutional Neural Networks (CNNs)* are designed for data with a *grid structure*, such as images. In a fully connected network each hidden unit has one weight for every pixel, which means too many parameters and no notion of which pixels are close.
+
+- *Local Receptive Field*: Each unit sees only a small region of the input.
+
+- *Weight Sharing*: The same filter is used in all the positions. A pattern learned in one part of the image is recognized everywhere.
+
+- *Hierarchy of Features*: The first layers detect edges and simple patterns, and the deeper ones combine them into textures, motifs, and object parts.
+
+=== Convolution
+\
+- *Single Channel*: The filter slides over the image. In each position we multiply the corresponding entries and sum the products.
+
+  - *Example*: With the Prewitt filter for vertical edges: $ mat(4, 9, 2; 5, 6, 2; 2, 4, 5) * mat(1, 0, -1; 1, 0, -1; 1, 0, -1) = (4 + 5 + 2) - (2 + 2 + 5) = 2 $
+
+  - #underline()[*Note*]: Strictly speaking this is a *cross-correlation*, because the filter is not flipped. Since the weights are learned, nothing changes in practice.
+
+#figure(
+  image("asset/machine-learning-50.png", width: 65%),
+  caption: [
+    Convolution of a $6 times 6$ image with a $3 times 3$ filter
+  ]
+)
+
+- *Multiple Channels*: A filter always covers *all the input channels*, and produces a single output map. On an RGB image a $3 times 3$ filter actually has size $3 times 3 times 3$.
+
+- *Convolutional Layer*: Applies several filters in parallel, adds a bias to each map, and applies a non-linear activation. The number of output channels is equal to the *number of filters*.
+
+  - *Parameters*: With $K$ filters of width $F$ on $C$ input channels they are $(F^2 C + 1) K$, regardless of the image size. For a $6 times 6 times 3$ input and 2 filters $4 times 4 times 3$, we have $49 dot 2 = 98$ parameters and a $3 times 3 times 2$ output. A fully connected layer with the same sizes would need $108 dot 18 + 18 = 1962$.
+
+#figure(
+  image("asset/machine-learning-51.png", width: 80%),
+  caption: [
+    Convolutional layer with two filters
+  ]
+)
+
+=== Padding, Stride and Pooling
+\
+- *Stride $s$*: The step with which the filter moves.
+
+- *Padding $p$*: Zeros added around the image, so that the border pixels are used more and the output does not shrink too much.
+
+  - *Same Padding*: The output has the same size as the input. With $s = 1$ and odd $F$ we use $p = (F - 1) \/ 2$.
+
+  - *Full Padding*: Every pixel is visited the same number of times by the filter, with $p = F - 1$. The output is larger than the input.
+
+- *Output Size*: For an input of width $N$: $ floor(frac(N + 2p - F, s)) + 1 $
+
+#figure(
+  image("asset/machine-learning-52.png", width: 55%),
+  caption: [
+    Full padding (left) and same padding (right)
+  ]
+)
+
+- *Pooling*: Summarizes small regions to reduce the resolution and the computation. It works on each channel separately, has no parameters, and makes the output less sensitive to small shifts.
+
+  - *Max and Average Pooling*: Example with $2 times 2$ regions and stride 2. $ mat(4, 9, 2, 5; 5, 6, 2, 4; 2, 4, 5, 4; 5, 6, 8, 4) quad -->^"max" quad mat(9, 5; 6, 8) quad quad -->^"avg" quad mat(6.00, 3.25; 4.25, 5.25) $
+
+#figure(
+  image("asset/machine-learning-53.png", width: 65%),
+  caption: [
+    Max pooling (left) and average pooling (right)
+  ]
+)
+
+=== Typical Architecture
+\
+Convolutional and pooling (sub-sampling) layers alternate, and at the end a fully connected network produces the output. Going deeper, the resolution usually decreases while the number of channels increases. The convolutional part *learns the representation*, the final part uses it for the prediction, and everything is trained together with backpropagation.
+
+#figure(
+  image("asset/machine-learning-54.png", width: 80%),
+  caption: [
+    Typical CNN architecture
+  ]
+)
+
+- *What the filters learn*: In the first layer we can look directly at the weights, which look like oriented edges and color blobs. In the deeper layers we look for the image regions that activate each unit the most, and they show textures and object parts.
+
+#figure(
+  image("asset/machine-learning-55.png", width: 70%),
+  caption: [
+    Learned filters (left), and features of a deeper layer of AlexNet with the image regions that activate them (right)
+  ]
+)
+
+#pagebreak()
+
+== Embeddings
+
+An *embedding* maps discrete objects, such as words or the nodes of a graph, to dense vectors, so that similar objects have similar vectors. With one-hot encoding this is impossible, because all the objects are equally distant.
+
+=== Word2Vec
+\
+*Word2Vec* learns the vectors with a shallow network, trained to predict words from their neighbors. The idea is that words appearing in *similar contexts* have similar meanings. No labels are needed, because the text itself provides the targets.
+
+- *Context*: The words within a radius $c$ from the *center word*. With $c = 2$ it includes up to two words on each side.
+
+- *Training Tasks*:
+
+  - *CBOW (Continuous Bag of Words)*: Predicts the center word from the context words.
+
+  - *Skip-gram*: Predicts each context word from the center word, with a separate training pair for each one.
+
+#figure(
+  image("asset/machine-learning-56.png", width: 50%),
+  caption: [
+    CBOW (left) and Skip-gram (right)
+  ]
+)
+
+  - *Example (Skip-gram)*: In "The quick brown fox jumps over the lazy dog" with $c = 2$, the center word "fox" gives the pairs (fox, quick), (fox, brown), (fox, jumps), and (fox, over).
+
+#figure(
+  image("asset/machine-learning-57.png", width: 60%),
+  caption: [
+    Skip-gram training pairs with radius 2
+  ]
+)
+
+- *Skip-gram Model*: Let $V$ be the vocabulary size and $d$ the embedding size, with $W in RR^(V times d)$ and $W' in RR^(d times V)$. The input $x$ is the one-hot vector of the center word. $ h = W^T x, quad quad u = W'^T h, quad quad y = "softmax"(u) $
+
+  - Since $x$ is one-hot, $h$ is simply the *row of $W$* of the center word. The rows of $W$ are the *word embeddings* we want.
+
+  - $u_i$ is the dot product between the vector of the center word and the *context vector* of the word $i$ (a column of $W'$). It is high when the two words often appear together.
+
+  - $y$ is a probability distribution over the whole vocabulary.
+
+#figure(
+  image("asset/machine-learning-58.png", width: 60%),
+  caption: [
+    Skip-gram network, where $N$ in the picture is the embedding size $d$
+  ]
+)
+
+- *Objective*: Maximize the average log probability of the observed pairs in a corpus of $T$ words. $ cal(L) = frac(1,T) sum^T _(t=1) sum _(0 < |j| <= c) log p(w_(t+j) mid(|) w_t), quad quad p(w_i mid(|) w_t) = frac(exp(u_i), sum^V _(l=1) exp(u_l)) $ where the pairs outside the corpus are skipped.
+
+  - *Computational Problem*: The denominator requires a sum over the whole vocabulary for each pair, with $V$ often larger than 100000.
+
+  - *Negative Sampling*: The most common solution. For each real pair we sample a few random words, and train a *binary classifier* to distinguish the real pair from the random ones. Only a few vectors are updated at each step.
+
+- *Semantic and Syntactic Relations*: The differences between vectors can represent relations, such as male-female, verb tense, or country-capital. This sometimes allows us to solve analogies by looking for the nearest vector: $ "Brother" - "Man" + "Woman" approx "Sister" $
+
+#figure(
+  image("asset/machine-learning-59.png", width: 75%),
+  caption: [
+    Relations between words represented as vector differences
+  ]
+)
+
+  - #underline()[*Note*]: Each word has a *single vector*, regardless of the sentence. The word "bank" has the same representation for the river and for the money. Modern language models solve this with contextual embeddings.
+
+=== Knowledge Graphs
+\
+- *Knowledge Graph (KG)*: A graph where the nodes are *entities* and the edges are *relations* of different types. Each edge is a *fact*, represented by a triple. $ (h, r, t) = ("head entity", "relation", "tail entity") $ For example, (Hitchcock, DirectorOf, Psycho).
+
+  - $h, t in cal(E)$, the set of entities, $r in cal(R)$, the set of relations, and $S$ is the set of the observed triples.
+
+  - The edges are *directed*: exchanging head and tail gives a different fact.
+
+#figure(
+  image("asset/machine-learning-60.png", width: 50%),
+  caption: [
+    Example of knowledge graph
+  ]
+)
+
+- *Knowledge Graph Completion*: Knowledge graphs are usually *incomplete*, and some edges can be wrong. *Link prediction* assigns a plausibility score to the candidate triples and suggests the missing ones.
+
+- *Knowledge Graph Embedding (KGE)*: Maps entities and relations to vectors, so that a model can use the structure of the graph for tasks such as link prediction.
+
+#figure(
+  image("asset/machine-learning-61.png", width: 35%),
+  caption: [
+    Link prediction: is there a missing edge between Jane and Miami?
+  ]
+)
+
+=== TransE
+\
+*TransE* represents each relation as a *translation* in the embedding space, similarly to the vector differences of Word2Vec. For an observed triple we want $ bold(h) + bold(r) approx bold(t), quad quad bold(h), bold(r), bold(t) in RR^k $
+
+- *Score*: The negative distance between $bold(h) + bold(r)$ and $bold(t)$. Higher is better, and the maximum is 0. $ f_r (h,t) = - norm(bold(h) + bold(r) - bold(t)) $
+
+#figure(
+  image("asset/machine-learning-62.png", width: 30%),
+  caption: [
+    A relation as a translation from head to tail
+  ]
+)
+
+- *Margin-Based Ranking Loss*: Each observed triple must have a score higher than its corrupted versions, by at least a margin $gamma > 0$. $ cal(L) = sum _((h,r,t) in S) sum _((h',r,t') in S'_((h,r,t))) [gamma + f_r (h',t') - f_r (h,t)]_+ quad "subject to" quad norm(bold(e)) = 1 quad forall e in cal(E) $
+
+  - $[x]_+ = max(0, x)$, so the loss is zero when the margin is satisfied. It is the same idea as the hinge loss.
+
+  - *Corrupted Triples*: We replace the head *or* the tail with another entity, excluding the triples that are actually true. $ S'_((h,r,t)) = ({(a,r,t) : a in cal(E)} union {(h,r,b) : b in cal(E)}) \\ S $
+
+  - _Why do we need them?_ The graph contains only true facts. Without negative examples, the model could give a perfect score to everything, for example with all the entities equal and $bold(r) = 0$.
+
+  - _Why the constraint on the norm?_ Without it the model could reduce the loss just by making the embeddings larger.
+
+- *Training*:
+
+  + Initialize the embeddings of entities and relations at random.
+
+  + At each iteration, normalize the entity embeddings and take a mini-batch of triples.
+
+  + Sample a corrupted triple for each observed one, and update with SGD.
+
+  + Stop according to the performance on the validation set.
+
+- *Prediction*: To predict the head of $(?, r, t)$, compute the score of $(h', r, t)$ for every $h' in cal(E)$ and rank the candidates from the highest to the lowest. The same holds for the tail. The model is evaluated by the position of the correct entity in the ranking, for example with the fraction of cases in which it is among the first 10 (*Hits\@10*).
+
+- *Limits*: A single translation cannot represent every type of relation well.
+
+  - *One-to-Many*: If $(h, r)$ has several correct tails, all of them are pulled toward the same point $bold(h) + bold(r)$, and therefore become too similar.
+
+  - *Symmetric Relations*: For "is a friend of", both $bold(h) + bold(r) approx bold(t)$ and $bold(t) + bold(r) approx bold(h)$ should hold, which forces $bold(r) approx 0$ and $bold(h) approx bold(t)$.
+
+#pagebreak()
+
+== Bayesian Learning
+
+*Bayesian methods* describe learning with probabilities. They combine *prior assumptions* with the evidence of the training data, and represent the uncertainty through a *distribution over the hypotheses* instead of choosing a single one. They also explain some choices we have already made, such as minimizing the squared error.
+
+=== Bayes' Theorem
+\
+Let $D = {(x_i, y_i)}^n _(i=1)$ be the training set and $H$ the hypothesis space, which we consider finite for simplicity. $ P(h mid(|) D) = frac(P(D mid(|) h) P(h), P(D)), quad quad P(D) = sum_(h' in H) P(D mid(|) h') P(h') > 0 $
+
+- *Prior* $P(h)$: How plausible $h$ is before seeing the data.
+
+- *Likelihood* $P(D mid(|) h)$: How compatible the observed data is with $h$.
+
+- *Posterior* $P(h mid(|) D)$: How plausible $h$ is after seeing the data.
+
+- *Evidence* $P(D)$: Normalizes the posterior, so that it sums to 1 over $H$. It is the same for all the hypotheses.
+
+- #underline()[*Note*]: In supervised learning we model the outputs given the inputs, so the likelihood is $p(y mid(|) X, h)$. For continuous parameters $theta$, prior and posterior are densities, denoted by $p$.
+
+- *Example*: We multiply each prior by its likelihood, then divide by the sum $P(D) = 0.38$. The most plausible hypothesis changes from $h_1$ to $h_2$.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr, 1fr, 1.4fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Hypothesis*], [*Prior*], [*Likelihood*], [*Product*], [*Posterior*],
+    ),
+    [$h_1$], [$0.50$], [$0.20$], [$0.10$], [$5 \/ 19 approx 0.26$],
+    [$h_2$], [$0.30$], [$0.60$], [$0.18$], [$9 \/ 19 approx 0.47$],
+    [$h_3$], [$0.20$], [$0.50$], [$0.10$], [$5 \/ 19 approx 0.26$],
+  ),
+  caption: [Posterior update with three hypotheses.]
+)
+
+- *Example (diagnostic test)*: A condition $C$ is present in 0.8% of the people. The test is positive in 98% of the cases when $C$ is present, and in 3% when it is absent. _If the test is positive, what is the probability of having the condition?_ $ P(+, C) = 0.98 dot 0.008 = 0.00784, quad quad P(+, not C) = 0.03 dot 0.992 = 0.02976 $ $ P(C mid(|) +) = frac(0.00784, 0.00784 + 0.02976) approx 0.21 $
+
+  - Even with a positive result, the condition is probably absent. Out of 10000 people we expect about 78 true positives and 298 false positives, because the healthy people are many more.
+
+  - Ignoring the prior, and confusing $P(C mid(|) +)$ with $P(+ mid(|) C)$, is a very common mistake. It is the same problem seen with precision and recall on unbalanced classes.
+
+  - The posterior can become the *new prior*. If a second independent test is also positive, starting from $0.21$ we obtain $P(C mid(|) +, +) approx 0.90$.
+
+=== MAP and Maximum Likelihood
+\
+- *Maximum a Posteriori (MAP)*: The hypothesis with the highest posterior. The evidence can be ignored, because it does not depend on $h$. $ h_"MAP" = arg max_(h in H) P(h mid(|) D) = arg max_(h in H) P(D mid(|) h) P(h) $ With positive prior and likelihood, it is equivalent to maximizing $log P(D mid(|) h) + log P(h)$.
+
+- *Maximum Likelihood (ML)*: Uses only the likelihood, ignoring the prior. $ h_"ML" = arg max_(h in H) P(D mid(|) h) $
+
+  - If the prior is *uniform*, $P(h) = 1 \/ #h(0pt) lr(|H|)$, then $h_"MAP" = h_"ML"$.
+
+  - *Example*: We toss a coin 3 times and obtain 3 heads. ML estimates $P("head") = 1$, so tails would be impossible. A prior that considers the coin probably fair gives a more reasonable estimate.
+
+  - As the data increases, the likelihood dominates and the prior matters less and less.
+
+- *Brute-Force MAP Learning*: With a finite $H$:
+
+  + Compute $w_h = P(D mid(|) h) P(h)$ for each $h in H$.
+
+  + For the full posterior, normalize: $P(h mid(|) D) = w_h \/ sum_(h') w_(h')$.
+
+  + For the MAP hypothesis, return the $h$ with the largest $w_h$.
+
+  - It is too expensive when $H$ is large. With continuous parameters we use optimization or approximate inference.
+
+- #underline()[*Note*]: The posterior always depends on the chosen hypothesis space, likelihood, and prior. If these are wrong, the posterior is misleading too.
+
+=== Consistent Learners
+\
+Suppose that $H$ is finite, the labels have no noise, and at least one hypothesis is consistent with the data. The likelihood is 1 if $h(x_i) = y_i$ for every $i$, and 0 otherwise.
+
+- *Version Space*: The set of the hypotheses consistent with the data. $ "VS"_(H,D) = {h in H : h(x_i) = y_i quad forall i} $
+
+- *Posterior*: With a uniform prior, the evidence is $P(D) = abs("VS"_(H,D)) \/ #h(0pt) lr(|H|)$. Therefore: $ P(h mid(|) D) = cases(
+  frac(1 \/ #h(0pt) lr(|H|), abs("VS"_(H,D)) \/ #h(0pt) lr(|H|)) = frac(1, abs("VS"_(H,D))) quad & "if" h in "VS"_(H,D),
+  0 & "otherwise"
+) $
+
+  - All the consistent hypotheses are *equally probable*, so every learner that returns a hypothesis with zero training error returns a MAP hypothesis (under these assumptions).
+
+  - Each new example can eliminate some hypotheses, and their probability is redistributed among the remaining ones. These can still disagree on new inputs.
+
+#figure(
+  image("asset/machine-learning-63.png", width: 70%),
+  caption: [
+    Posterior without data (a), after $D_1$ (b), and after $D_1$ and $D_2$ (c)
+  ]
+)
+
+=== Maximum Likelihood and Squared Error
+\
+_Why do we use the squared error in regression?_ Suppose that the targets are the values of a function plus Gaussian noise: $ y_i = f(x_i) + epsilon_i, quad quad epsilon_i tilde cal(N)(0, sigma^2) $
+
+- *Model*: A hypothesis $h$ predicts the mean of the target, so $y_i mid(|) x_i, h tilde cal(N)(h(x_i), sigma^2)$ and $EE[Y mid(|) x, h] = h(x)$.
+
+- *Likelihood of one example*: The larger the residual $y_i - h(x_i)$, the smaller the density. $ p(y_i mid(|) x_i, h) = frac(1, sqrt(2 pi sigma^2)) exp(- frac((y_i - h(x_i))^2, 2 sigma^2)) $
+
+#figure(
+  grid(
+    columns: (1fr, 1fr),
+    gutter: 1em,
+    align: horizon,
+    image("asset/machine-learning-64.png", width: 90%),
+    image("asset/machine-learning-65.png", width: 90%),
+  ),
+  caption: [
+    Targets with noise around the function (left), and Gaussian density of the residual (right)
+  ]
+)
+
+- *Derivation*:
+
+  + The targets are independent given $X$ and $h$, so the likelihood is a product: $ L(h) = p(y mid(|) X, h) = product^n _(i=1) p(y_i mid(|) x_i, h) = (2 pi sigma^2)^(-n \/ 2) exp(- frac(1, 2 sigma^2) sum^n _(i=1) (y_i - h(x_i))^2) $
+
+  + We take the *logarithm*. It is strictly increasing, so the maximizer does not change. Products become sums, and we avoid the numerical underflow caused by multiplying many small numbers. $ log L(h) = - frac(n, 2) log(2 pi sigma^2) - frac(1, 2 sigma^2) sum^n _(i=1) (y_i - h(x_i))^2 $
+
+  + The first term and the factor $1 \/ (2 sigma^2)$ do not depend on $h$, so: $ h_"ML" = arg min_(h in H) sum^n _(i=1) (y_i - h(x_i))^2 = arg min_(h in H) "MSE"(h) $
+
+- *Assumptions*: Independent Gaussian errors, with zero mean and the same variance for all the examples.
+
+  - If the variances are known but different, ML minimizes the *weighted* error $sum_i (y_i - h(x_i))^2 \/ sigma_i^2$. The noisier examples count less.
+
+  - The Gaussian assigns a very low density to large errors, so a single outlier has a strong influence on the solution.
+
+=== Maximum Likelihood and Cross-Entropy
+\
+Now the target is binary, $y_i in {0,1}$, and the hypothesis predicts a probability: $ h(x) = P(Y = 1 mid(|) x, h), quad quad 0 < h(x) < 1 $
+
+- *Example (click on an ad)*: $h(x) = 0.2$ means a click probability of 20%, but each observed outcome is still 0 or 1. If the model is *calibrated*, about 20% of the ads with predicted probability 0.2 receive a click.
+
+- *Likelihood*: The target follows a *Bernoulli* distribution, that we can write in a single expression. $ P(y_i mid(|) x_i, h) = h(x_i)^(y_i) (1 - h(x_i))^(1 - y_i) $
+
+- *Binary Cross-Entropy*: Taking the logarithm of the product over the examples and changing the sign: $ h_"ML" = arg min_(h in H) "BCE"(h), quad "BCE"(h) = - frac(1,n) sum^n _(i=1) [y_i log h(x_i) + (1 - y_i) log(1 - h(x_i))] $
+
+  - The loss of an example is $- log h(x)$ if $y = 1$, and $- log(1 - h(x))$ if $y = 0$. A confident wrong prediction has a very high loss.
+
+  - *With a sigmoid output*: If $h(x) = sigma(w dot x)$, the gradient for one example is $(h(x) - y) x$. The derivative $sigma'$ cancels out, so learning does not slow down when the neuron is saturated and wrong, as happens with the squared error.
+
+- *General Recipe*: Choose the output model, write the likelihood of the targets, and minimize the *negative log-likelihood*.
+
+#figure(
+  table(
+    columns: (1fr, 1.2fr, 1.4fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Target*], [*Conditional Model*], [*Loss*],
+    ),
+    [Real value], [Gaussian $cal(N)(h(x), sigma^2)$], [Squared error],
+    [Binary], [Bernoulli$(h(x))$], [Binary cross-entropy],
+    [One of $m$ classes], [Categorical (softmax output)], [Cross-entropy $- log h_y (x)$],
+  ),
+  caption: [Output models and the corresponding losses.]
+)
+
+- *MAP and Regularization*: With MAP the objective has an additional term $- log P(h)$, which behaves as a *regularizer*. $ h_"MAP" = arg min_(h in H) [- log P(D mid(|) h) - log P(h)] $
+
+  - With a *Gaussian prior* $w tilde cal(N)(0, tau^2 I)$ on the weights, we have $- log p(w) = frac(1, 2 tau^2) norm(w)^2 + "constant"$, that is the $L_2$ penalty (*weight decay*).
+
+  - With a *Laplace prior* we obtain the $L_1$ penalty of *Lasso*.
+
+=== Bayes-Optimal Prediction
+\
+_Once we have the posterior, is the prediction of $h_"MAP"$ the most probable one?_ Not necessarily.
+
+- *Posterior Predictive*: We combine the predictions of *all* the hypotheses, weighted by their posterior. $ P(Y = v mid(|) x, D) = sum_(h in H) P(Y = v mid(|) x, h) P(h mid(|) D) $ For continuous parameters: $ p(y mid(|) x, D) = integral p(y mid(|) x, theta) p(theta mid(|) D) dif theta $
+
+- *Example*: Three hypotheses have posterior $0.4, 0.3, 0.3$ and predict $+, -, -$ for a new input $x$. $ P(+ mid(|) x, D) = 0.4, quad quad P(- mid(|) x, D) = 0.3 + 0.3 = 0.6 $ The MAP hypothesis is $h_1$ and predicts $+$, but the most probable label is $-$.
+
+- *Bayes-Optimal Classifier*: Predicts the label with the highest posterior predictive probability. $ a^* (x) = arg max_(v in V) P(Y = v mid(|) x, D) $
+
+  - It is optimal for the *zero-one loss*, because the expected loss of the prediction $a$ is $1 - P(Y = a mid(|) x, D)$.
+
+  - *General Loss*: We minimize the expected loss under the posterior. $ a^* (x) = arg min_a sum_(v in V) L(a, v) P(Y = v mid(|) x, D) $ For example, if a false negative costs 10 times a false positive, it is better to predict $+$ even when $P(+ mid(|) x, D)$ is only slightly above $1 \/ 11$.
+
+  - No other method does better *on average*, given the same model, prior, and loss. Its predictions may not correspond to any single hypothesis in $H$.
+
+- *Gibbs Classifier*: Combining all the hypotheses is expensive. A cheaper alternative is random:
+
+  + Sample a hypothesis $h$ from the posterior $P(h mid(|) D)$.
+
+  + Predict with $h(x)$.
+
+  - In the example it predicts $+$ with probability $0.4$ and $-$ with probability $0.6$. Sampling from the posterior can itself be difficult.
+
+  - *Error*: With binary labels and deterministic hypotheses, on average over the targets and datasets of the assumed model: $ EE[epsilon_"Gibbs"] <= 2 space EE[epsilon_"Bayes"] $
+
+  - _Why the factor 2?_ Let $p >= 1 \/ 2$ be the probability of the most probable label. Bayes is wrong with probability $1 - p$. Gibbs is wrong when the sampled hypothesis and the true label differ, with probability $2p(1-p) <= 2(1-p)$. In the example they are $0.4$ and $0.48$.
+
+#pagebreak()
+
+== Naive Bayes
+
+*Naive Bayes* is one of the simplest probabilistic classifiers. It estimates the class probabilities and the distribution of the features in each class, assuming that the features are *independent given the class*. With few parameters to estimate, it can work well even with little data. It is used for example in diagnosis and text classification.
+
+- *Generative Model*: It models how the inputs of each class are distributed, and obtains $P(Y mid(|) x)$ with Bayes' rule. *Discriminative* methods, such as logistic neurons, model $P(Y mid(|) x)$ directly.
+
+=== The Naive Bayes Assumption
+\
+We look for the most probable class for an input $x = (x_1, ..., x_d)$. The denominator is the same for all the classes, so we can ignore it. $ hat(c)(x) &= arg max_(c in C) P(Y = c mid(|) x) = arg max_(c in C) frac(p(x mid(|) Y = c) P(Y = c), p(x)) \ &= arg max_(c in C) p(x mid(|) Y = c) P(Y = c) $
+
+- *Problem*: Estimating the joint distribution $p(x mid(|) Y = c)$ requires a probability for every combination of feature values.
+
+- *Assumption*: The features are conditionally independent given the class. $ p(x mid(|) Y = c) = product^d _(j=1) p(x_j mid(|) Y = c) $
+
+- *Decision*: $ hat(c)_"NB" (x) = arg max_(c in C) hat(P)(Y = c) product^d _(j=1) hat(p)(x_j mid(|) Y = c) $
+
+  - #underline()[*Note*]: Independence holds *within each class*. Without knowing the class, the features can be dependent. For example, "prize" and "winner" often appear together in e-mails because both are frequent in spam.
+
+- *Number of Parameters*: With $|C|$ classes and $r_j$ possible values for the feature $j$. The $-1$ is there because each distribution must sum to 1.
+
+#figure(
+  table(
+    columns: (1fr, 1.6fr, 1.6fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Model*], [*Free Parameters*], [*2 classes, 30 binary features*],
+    ),
+    [*Full Joint*], [$ (|C| - 1) + |C| (product^d _(j=1) r_j - 1) $], [$1 + 2(2^30 - 1) approx 2.1 dot 10^9$],
+    [*Naive Bayes*], [$ (|C| - 1) + |C| sum^d _(j=1) (r_j - 1) $], [$1 + 2 dot 30 = 61$],
+  ),
+  caption: [Number of parameters with and without the Naive Bayes assumption.]
+)
+
+=== Learning and Prediction
+\
+- *Learning*: It is just counting, without iterative optimization. The frequencies are the maximum likelihood estimates.
+
+  + For each class $c$, estimate $hat(P)(Y = c)$ with its frequency.
+
+  + For each feature $j$ and value $a$, estimate $hat(P)(X_j = a mid(|) Y = c)$ with its frequency *among the examples of class $c$*.
+
+- *Prediction*: We use the logarithm to avoid multiplying many small probabilities. $ hat(c)_"NB" (x) = arg max_(c in C) [log hat(P)(Y = c) + sum^d _(j=1) log hat(P)(X_j = x_j mid(|) Y = c)] $
+
+- *Continuous Features*: A common choice is to model each $p(x_j mid(|) Y = c)$ with a Gaussian, whose mean and variance are estimated on the examples of class $c$ (*Gaussian Naive Bayes*).
+
+- *Example*: Is it a good day to play tennis? The dataset has 14 examples, 9 _Yes_ and 5 _No_.
+
+#figure(
+  table(
+    columns: (0.6fr, 1fr, 1.2fr, 1fr, 1fr, 1fr),
+    inset: 5pt,
+    align: horizon,
+    table.header(
+      [*Day*], [*Outlook*], [*Temperature*], [*Humidity*], [*Wind*], [*PlayTennis*],
+    ),
+    [D1], [Sunny], [Hot], [High], [Weak], [No],
+    [D2], [Sunny], [Hot], [High], [Strong], [No],
+    [D3], [Overcast], [Hot], [High], [Weak], [Yes],
+    [D4], [Rain], [Mild], [High], [Weak], [Yes],
+    [D5], [Rain], [Cool], [Normal], [Weak], [Yes],
+    [D6], [Rain], [Cool], [Normal], [Strong], [No],
+    [D7], [Overcast], [Cool], [Normal], [Strong], [Yes],
+    [D8], [Sunny], [Mild], [High], [Weak], [No],
+    [D9], [Sunny], [Cool], [Normal], [Weak], [Yes],
+    [D10], [Rain], [Mild], [Normal], [Weak], [Yes],
+    [D11], [Sunny], [Mild], [Normal], [Strong], [Yes],
+    [D12], [Overcast], [Mild], [High], [Strong], [Yes],
+    [D13], [Overcast], [Hot], [Normal], [Weak], [Yes],
+    [D14], [Rain], [Mild], [High], [Strong], [No],
+  ),
+  caption: [PlayTennis dataset.]
+)
+
+  - We classify the new input (_Sunny_, _Cool_, _High_, _Strong_):
+
+#figure(
+  table(
+    columns: (1.4fr, 1fr, 1fr),
+    inset: 6pt,
+    align: horizon,
+    table.header(
+      [*Quantity*], [*Yes*], [*No*],
+    ),
+    [Class prior], [$9 \/ 14$], [$5 \/ 14$],
+    [$P("Sunny" mid(|) "class")$], [$2 \/ 9$], [$3 \/ 5$],
+    [$P("Cool" mid(|) "class")$], [$3 \/ 9$], [$1 \/ 5$],
+    [$P("High" mid(|) "class")$], [$3 \/ 9$], [$4 \/ 5$],
+    [$P("Strong" mid(|) "class")$], [$3 \/ 9$], [$3 \/ 5$],
+    [*Product*], [$approx 0.0053$], [$approx 0.0206$],
+  ),
+  caption: [Estimated probabilities and scores for the new input.]
+)
+
+  - The prediction is _No_. Normalizing the two scores: $ hat(P)_"NB" ("No" mid(|) x) = frac(0.0206, 0.0053 + 0.0206) approx 0.80 $
+
+- _Why does it work even if the assumption is false?_ In real data the features are rarely independent, but to classify correctly we only need the right class to have the *highest score*. The probabilities themselves can be wrong.
+
+  - *Overconfidence*: Correlated features are counted several times as if they were independent evidence. If we duplicate a feature, its contribution is counted twice. The estimated probabilities are therefore often too close to 0 or 1, and their calibration must be checked when we need their values.
+
+=== Zero Counts and Smoothing
+\
+If a value never appears in a class, its estimated probability is 0 and the *whole score becomes 0*, regardless of the other features. In the tennis dataset, _Overcast_ never appears with _No_, so any overcast day would have $P("No" mid(|) x) = 0$.
+
+- *m-estimate*: We add $m$ virtual examples, distributed according to a prior. $ hat(P)(X_j = a mid(|) Y = c) = frac(N_(j,a,c) + m p_(j,a), N_c + m) $
+
+  - $N_c$ is the number of examples of class $c$, and $N_(j,a,c)$ the number of those with $X_j = a$.
+
+  - $p_(j,a)$ is the prior probability of the value $a$, with $sum_a p_(j,a) = 1$.
+
+  - $m > 0$ is the *equivalent sample size*, which controls how much the prior counts. With $m = 0$ we have the simple frequency, while for large $m$ the estimate tends to $p_(j,a)$.
+
+- *Laplace Smoothing*: The special case with uniform prior $p_(j,a) = 1 \/ r_j$ and $m = r_j$, equivalent to adding 1 to each count. $ hat(P)(X_j = a mid(|) Y = c) = frac(N_(j,a,c) + 1, N_c + r_j) $
+
+  - *Example*: $hat(P)("Overcast" mid(|) "No")$ goes from $0 \/ 5$ to $(0+1) \/ (5+3) = 1 \/ 8$.
+
+=== Text Classification
+\
+Typical tasks are distinguishing spam, assigning a topic to news or web pages, and predicting whether a document is interesting for a user. Naive Bayes is a simple and fast baseline.
+
+_How do we represent a document?_ As a sequence of $L$ words (*tokens*) $(w_1, ..., w_L)$ from a vocabulary $V$.
+
+- *Assumptions*:
+
+  + The words in different positions are independent, given the class and the length.
+
+  + The word distribution is the *same in every position*, so we only have one parameter $theta_(w,c)$ for each word and class. $ P("doc" mid(|) Y = c, L) = product^L _(l=1) theta_(w_l, c) $
+
+  - The order of the words is ignored (*bag of words*). We also assume that the length does not depend on the class.
+
+- *Learning*:
+
+  + Build the vocabulary $V$ from the *training documents only*.
+
+  + For each class, estimate the prior with the fraction of its *documents*: $hat(P)(Y = c) = N_c \/ n$.
+
+  + For each word, estimate its probability by counting the *tokens*, with Laplace smoothing. $ hat(theta)_(w,c) = frac(T_(w,c) + 1, T_c + |V|) $ where $T_(w,c)$ is the number of occurrences of $w$ in the documents of class $c$, and $T_c = sum_(w in V) T_(w,c)$ is the total number of tokens of the class.
+
+  - It is the m-estimate with $m = |V|$ and uniform prior $1 \/ #h(0pt) lr(|V|)$.
+
+- *Prediction*: If $t_w$ is the number of occurrences of $w$ in the new document: $ hat(c) = arg max_(c in C) [log hat(P)(Y = c) + sum_(w in V) t_w log hat(theta)_(w,c)] $
+
+  - A repeated word contributes several times.
+
+  - The words outside the vocabulary are ignored. Alternatively, we can reserve a special "unknown" word during training.
+
+  - With cross-validation, the vocabulary and the preprocessing must be computed again in each training split.
+
+  - The score is *linear* in the counts $t_w$, so this classifier is a linear model with weights $log hat(theta)_(w,c)$ and bias $log hat(P)(Y = c)$.
+
+  - #underline()[*Note*]: This is also called *Multinomial Naive Bayes*. The multinomial distribution has an additional factor $L! \/ product_w t_w !$, but it is the same for all the classes and does not change the decision.
+
+- *Example*: We have four training documents.
+
+  - *Spam*: "win money now", "win prize" (5 tokens).
+
+  - *Not Spam*: "meeting now", "money meeting today" (5 tokens).
+
+  - The vocabulary is $V$ = {win, money, now, prize, meeting, today}, with $|V| = 6$, and the two priors are $1 \/ 2$. We classify "win money tomorrow", ignoring "tomorrow" because it is not in $V$. $ s_"spam" = frac(1,2) dot frac(2+1, 5+6) dot frac(1+1, 5+6) = frac(3, 121), quad quad s_"not spam" = frac(1,2) dot frac(0+1, 5+6) dot frac(1+1, 5+6) = frac(1, 121) $ The prediction is spam, with probability $3 \/ 4$. Without smoothing, a single word never seen in the other class ("win") would have given probability 1.
+
+#pagebreak()
+
+== Expectation Maximization
+
+*Expectation Maximization (EM)* is a method for maximum likelihood estimation when some variables are *hidden* or some data is missing.
+
+- *Examples*: In clustering we do not know the group of each point. In supervised learning some feature values may be missing. Other cases are Bayesian networks with latent variables and hidden Markov models.
+
+- *Idea*: If we knew the hidden variables, estimating the parameters would be easy. If we knew the parameters, we could infer the hidden variables. EM *alternates* the two steps.
+
+=== Mixture of Two Gaussians
+\
+Each point is generated in two steps: we choose a component $j in {1,2}$ with probability $pi_j$, then we sample $x$ from $cal(N)(mu_j, sigma^2)$. We observe $x$, but not the component that generated it. $ p(x mid(|) theta) = sum^2 _(j=1) pi_j cal(N)(x mid(|) mu_j, sigma^2) $
+
+#figure(
+  image("asset/machine-learning-66.png", width: 50%),
+  caption: [
+    Densities of the two components
+  ]
+)
+
+- *Parameters*: We want to estimate the means $theta = (mu_1, mu_2)$. We assume that the variance $sigma^2$ is known and equal for both, and that $pi_1 = pi_2 = 1 \/ 2$.
+
+- *Hidden Variables*: $z_(i j) = 1$ if the point $x_i$ comes from the component $j$, and 0 otherwise, with $z_(i 1) + z_(i 2) = 1$.
+
+- *Log-Likelihood of the Observed Data*: $ cal(l)(theta) = sum^n _(i=1) log [sum^2 _(j=1) pi_j cal(N)(x_i mid(|) mu_j, sigma^2)] $
+
+  - *Problem*: The logarithm of a sum cannot be split into one term for each component, so there is no closed-form solution. If we knew the $z_(i j)$, each mean would simply be the average of its points.
+
+=== The EM Algorithm
+\
++ *Initialization*: Choose two *different* initial means. If they are equal, the two components always receive the same weights and never separate.
+
++ *E Step (Expectation)*: With the current means, compute the *responsibilities*, that is the probability that each point comes from each component. It is an application of Bayes' rule. $ r_(i j) = EE[z_(i j) mid(|) x_i, theta^((t))] = P(z_(i j) = 1 mid(|) x_i, theta^((t))) = frac(pi_j cal(N)(x_i mid(|) mu_j^((t)), sigma^2), sum^2 _(k=1) pi_k cal(N)(x_i mid(|) mu_k^((t)), sigma^2)) $ With equal weights and variances it becomes: $ r_(i j) = frac(exp(-(x_i - mu_j^((t)))^2 \/ (2 sigma^2)), sum^2 _(k=1) exp(-(x_i - mu_k^((t)))^2 \/ (2 sigma^2))), quad quad sum_j r_(i j) = 1 $
+
++ *M Step (Maximization)*: Keep the responsibilities fixed and maximize the expected log-likelihood of the complete data. $ Q(theta mid(|) theta^((t))) = - frac(1, 2 sigma^2) sum^n _(i=1) sum^2 _(j=1) r_(i j) (x_i - mu_j)^2 + "constant" $ Setting the derivative to zero, $sum_i r_(i j) (x_i - mu_j) = 0$, we obtain a *weighted average*: $ mu_j^((t+1)) = frac(sum^n _(i=1) r_(i j) x_i, sum^n _(i=1) r_(i j)) $
+
++ *Repeat* the two steps until the log-likelihood improves very little, or up to a maximum number of iterations.
+
+- $sum_i r_(i j)$ is the *effective number of points* of the component $j$. A point can contribute to both means with different weights.
+
+- *Example*: With the points $0, 1, 4, 5$, $sigma^2 = 1$, and initial means $2$ and $3$.
+
+#figure(
+  table(
+    columns: (0.8fr, 1.2fr, 2fr, 1.2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Iteration*], [*Means*], [*$r_(i 1)$ for $x = 0, 1, 4, 5$*], [*Log-Likelihood*],
+    ),
+    [0], [$2.00, quad 3.00$], [$0.92, quad 0.82, quad 0.18, quad 0.08$], [$-10.89$],
+    [1], [$0.96, quad 4.04$], [$1.00, quad 0.99, quad 0.01, quad 0.00$], [$-7.36$],
+    [2], [$0.52, quad 4.48$], [$1.00, quad 1.00, quad 0.00, quad 0.00$], [$-6.94$],
+    [3], [$0.50, quad 4.50$], [$1.00, quad 1.00, quad 0.00, quad 0.00$], [$-6.94$],
+  ),
+  caption: [Iterations of EM: the means move toward the two groups and the log-likelihood never decreases.]
+)
+
+- *Other Parameters*: If the weights and variances are also unknown, the E step does not change, and the M step uses the same idea: $ pi_j = frac(1,n) sum^n _(i=1) r_(i j), quad quad sigma_j^2 = frac(sum^n _(i=1) r_(i j) (x_i - mu_j)^2, sum^n _(i=1) r_(i j)) $ where $mu_j$ is the updated mean.
+
+- *Convergence*: The likelihood of the observed data *never decreases*, but reaching the global maximum is not guaranteed. The result depends on the initialization, so in practice we run EM several times and keep the solution with the highest likelihood.
+
+=== EM and K-Means
+\
+*K-means* is a clustering algorithm that alternates two similar steps: it assigns each point to the nearest *centroid*, then recomputes each centroid as the average of its points.
+
+#figure(
+  table(
+    columns: (0.8fr, 1.4fr, 1.4fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*EM (Mixture of Gaussians)*], [*K-Means*],
+    ),
+    [*Assignment*], [Soft: $r_(i j) in [0,1]$], [Hard: only the nearest centroid],
+    [*Mean Update*], [Weighted average of all the points], [Average of the assigned points],
+    [*Objective*], [Maximizes the likelihood], [Minimizes the squared distances from the centroids],
+    [*Result*], [Local optimum, depends on the initialization], [Local optimum, depends on the initialization],
+  ),
+  caption: [Comparison between EM and K-Means.]
+)
+
+- *Relation*: With equal weights and the same spherical variance, the responsibilities become hard assignments to the nearest centroid when $sigma^2 -> 0$ (except for points at the same distance). In this limit EM behaves like K-means.
+
+#pagebreak()
+
+== Ensemble Learning
+
+*Ensemble methods* train several models, called *base learners*, and *combine their predictions*, for example with a vote (classification) or an average (regression). For the combination to be useful, the models must be reasonably accurate and make *different errors*.
+
+=== Why Averaging Works
+\
+If many people guess the weight of a cow, the average of the guesses is often much closer to the true weight than most of the single guesses, because errors in opposite directions compensate each other.
+
+Let $t$ be the true value, $x_1, ..., x_M$ the predictions, and $overline(x) = frac(1,M) sum^M _(i=1) x_i$ their average. We compare two strategies:
+
+- *Random Selection*: We use one of the predictions at random. Its expected error is $ epsilon_"rand" = EE[(t - x_"rand")^2] = frac(1,M) sum^M _(i=1) (t - x_i)^2 $
+
+- *Averaging*: The error is $epsilon_"aver" = (t - overline(x))^2$.
+
+- *Ambiguity Theorem*: $ epsilon_"aver" = epsilon_"rand" - frac(1,M) sum^M _(i=1) (x_i - overline(x))^2 quad ==> quad epsilon_"aver" <= epsilon_"rand" $
+
+  - *Proof*: We write $t - x_i = (t - overline(x)) - (x_i - overline(x))$ and expand the square. The cross term disappears because $sum_i (x_i - overline(x)) = 0$.
+
+  - The second term is the *diversity* of the predictions. With the same average error, the more the models disagree, the better the ensemble.
+
+  - *Example*: With $t = 10$ and predictions $8, 11, 14$, we have $overline(x) = 11$, $epsilon_"rand" = (4 + 1 + 16) \/ 3 = 7$, and diversity $(9 + 0 + 9) \/ 3 = 6$. The error of the average is $7 - 6 = 1$.
+
+  - #underline()[*Note*]: The average is better than a random model, not necessarily better than the *best* one. However, we do not know in advance which one is the best.
+
+=== Three Reasons to Combine Models
+\
+- *Statistical*: With little data, many hypotheses have the same accuracy on the training set. Averaging them reduces the risk of choosing the wrong one.
+
+- *Computational*: Even with enough data, the learning algorithm can get stuck in a local optimum. Combining several searches from different starting points can approximate the true function better.
+
+- *Representational*: The true function may not belong to $H$. A weighted sum of hypotheses can represent functions *outside* $H$. For example, a sum of axis-parallel splits can approximate a diagonal boundary.
+
+#figure(
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    gutter: 1em,
+    align: horizon,
+    image("asset/machine-learning-67.png", width: 95%),
+    image("asset/machine-learning-68.png", width: 95%),
+    image("asset/machine-learning-69.png", width: 95%),
+  ),
+  caption: [
+    Statistical (left), computational (center), and representational (right) reasons, where $f$ is the true function
+  ]
+)
+
+- *Bias and Variance*: We already saw that the expected squared error is the sum of noise, squared bias, and variance. Ensembles act on the last two:
+
+  - Averaging complex and unstable models reduces the *variance* (*bagging*), but not the bias they have in common.
+
+  - Adding simple models one after the other reduces the *bias* (*boosting*).
+
+- *Types of Ensemble*:
+
+  - *Parallel*: The base learners are trained independently, then combined. In *voting* the final class is the one with the most votes, while in *bagging* each model is also trained on a different sample of the training set.
+
+  - *Sequential*: Each base learner depends on the previous ones and tries to correct their errors (*boosting*).
+
+=== Majority Voting
+\
+Consider $T$ binary classifiers ($T$ odd) with outputs in ${-1,+1}$. Each one has error probability $epsilon < 1 \/ 2$, and the errors are *independent*. The majority vote is $ H(x) = "sign"(sum^T _(t=1) h_t (x)) $
+
+- *Error of the Ensemble*: It is wrong when more than half of the classifiers are wrong. The number of errors is binomial, and Hoeffding's inequality gives an upper bound. $ P(H(x) != f(x)) = sum^T _(k=(T+1) \/ 2) binom(T, k) epsilon^k (1-epsilon)^(T-k) <= e^(- frac(T,2) (2 epsilon - 1)^2) $ The error *decreases exponentially* with the number of classifiers.
+
+  - *Example*: With $epsilon = 0.3$ the error is about $0.16$ with 5 classifiers, $0.08$ with 11, and $0.026$ with 21.
+
+  - We need $epsilon < 1 \/ 2$. If the classifiers are worse than random, adding more of them makes the ensemble worse.
+
+#figure(
+  image("asset/machine-learning-70.png", width: 50%),
+  caption: [
+    Error of the ensemble with independent classifiers
+  ]
+)
+
+- _Why is it not so good in practice?_ The errors are *correlated*. The models are trained on the same data, so they tend to be wrong on the same examples. If all the classifiers were identical, the vote would be useless.
+
+=== Bagging
+\
+_How can we reduce the correlation between the models?_ By training them on different data or features.
+
+- *Bootstrapping*: From the $n$ training examples, draw $n$ examples *with replacement*. Some examples appear several times, others never.
+
+  - *Out-of-Bag (OOB) Examples*: The probability that an example is never drawn is $(1 - 1 \/ n)^n approx e^(-1) approx 0.37$. So each model does not see about 37% of the data, which can be used to estimate the test error without a separate validation set.
+
+- *Feature Randomization*: Each model sees only a random subset of the features.
+
+#figure(
+  image("asset/machine-learning-71.png", width: 50%),
+  caption: [
+    Bootstrap samples (in the picture they are smaller than the dataset)
+  ]
+)
+
+- *Bagging (Bootstrap AGGregatING)*:
+
+  + Create $T$ bootstrap samples.
+
+  + Train one base model on each sample, in parallel.
+
+  + Aggregate the predictions, with a majority vote (classification) or an average (regression).
+
+#figure(
+  image("asset/machine-learning-72.png", width: 60%),
+  caption: [
+    Bagging
+  ]
+)
+
+- *Reduction of the Variance*: If the predictions have variance $sigma^2$ and correlation $rho$ between each pair: $ "Var"(frac(1,T) sum^T _(t=1) h_t (x)) = sigma^2 (rho + frac(1 - rho, T)) $
+
+  - If the models are *independent* ($rho = 0$), the variance is $sigma^2 \/ T$.
+
+  - If they are *correlated*, the variance cannot go below $rho sigma^2$, regardless of how many models we add. To improve further we must reduce $rho$.
+
+  - Adding models does not cause overfitting: beyond a certain $T$ the error simply stops improving.
+
+- *Example*: A single decision tree has an irregular, axis-parallel boundary, while the average of many trees is smoother.
+
+#figure(
+  image("asset/machine-learning-73.png", width: 80%),
+  caption: [
+    Data (left), boundary of a single tree (center), and of the bagged trees (right)
+  ]
+)
+
+- *When does it help less?*
+
+  - *Stable Learners*: Bagging works best with *unstable* models, such as deep decision trees, which change a lot with small changes in the data. Stable models, such as linear ones or k-NN, are almost the same on every sample.
+
+  - *High Bias*: Averaging does not remove the common bias. Combining *decision stumps* (trees with a single split) by bagging can still underfit.
+
+#figure(
+  image("asset/machine-learning-74.png", width: 35%),
+  caption: [
+    A diagonal boundary (gray) is not well approximated by bagged stumps (blue)
+  ]
+)
+
+=== Random Forests
+\
+*Random Forests* are bagging with decision trees, plus *feature randomization at each node*.
+
++ Create a bootstrap sample for each tree.
+
++ Grow the tree. At each node select *$m$ features at random* among the $d$ available, and choose the best split only among these.
+
++ Aggregate the predictions of all the trees.
+
+- _Why randomize the features?_ If one feature is very informative, all the trees of simple bagging would use it at the root, and they would be very similar. Excluding it from some nodes makes the trees more different, which reduces $rho$.
+
+- *Choice of $m$*: A common value for classification is $m = sqrt(d)$. A smaller $m$ reduces the correlation, but makes the single trees weaker. With $m = d$ we have simple bagging.
+
+- *Trees*: They are usually grown deep and without pruning, to have low bias. The variance is reduced by the average.
+
+- *Pros and Cons*: They need little tuning, do not require feature scaling, and can be trained in parallel. They also estimate the *importance* of each feature. However, we lose the interpretability of a single tree.
+
+#figure(
+  image("asset/machine-learning-75.png", width: 60%),
+  caption: [
+    Random forest
+  ]
+)
+
+=== Boosting
+\
+*Boosting* combines many *weak learners*, that is classifiers only slightly better than random, into a strong one. The models are trained *in sequence*, and each one focuses on the examples that the previous ones got wrong.
+
++ Train a weak learner with the current weights of the examples.
+
++ Increase the relative weight of the misclassified examples.
+
++ Repeat, training each new learner on the reweighted data.
+
++ Combine the learners with a *weighted vote*. $ F_T (x) = sum^T _(t=1) alpha_t h_t (x), quad quad H_T (x) = "sign"(F_T (x)) $
+
+- *Weak Learning Condition*: The error must be below $1 \/ 2$ on each of the *weighted* problems found during training. The errors do not have to be independent.
+
+- *Bias Reduction*: The combination is more expressive than the single learners. For example, a sum of decision stumps can produce a non-linear boundary.
+
+#figure(
+  image("asset/machine-learning-76.png", width: 60%),
+  caption: [
+    Boosting
+  ]
+)
+
+=== AdaBoost
+\
+*AdaBoost (Adaptive Boosting)* defines how to compute the weights of the examples and of the classifiers. We use labels and predictions in ${-1,+1}$.
+
++ *Initialization*: All the examples have the same weight, $D_1 (i) = 1 \/ n$.
+
++ For $t = 1, ..., T$:
+
+  + *Train* a weak classifier $h_t$ that minimizes the *weighted* error: $ epsilon_t = sum^n _(i=1) D_t (i) bold(1)[h_t (x_i) != y_i] $
+
+  + *Weight of the classifier*: The more accurate it is, the more its vote counts. $ alpha_t = frac(1,2) log frac(1 - epsilon_t, epsilon_t) $
+
+  + *Update the weights of the examples*, where $Z_t$ is the normalization factor that makes them sum to 1. $ D_(t+1) (i) = frac(D_t (i) e^(-alpha_t y_i h_t (x_i)), Z_t) $
+
++ *Final Classifier*: $H_T (x) = "sign"(sum^T _(t=1) alpha_t h_t (x))$.
+
+- *Meaning of the update*: If the example is correct, $y_i h_t (x_i) = 1$ and its weight is multiplied by $e^(-alpha_t) < 1$. If it is wrong, the weight is multiplied by $e^(alpha_t) > 1$.
+
+  - With the new weights, the error of $h_t$ is exactly $1 \/ 2$. The next classifier is therefore forced to learn something different.
+
+- *Conditions*: We need $0 < epsilon_t < 1 \/ 2$. If $epsilon_t = 0$ the classifier is already perfect and we stop. If $epsilon_t >= 1 \/ 2$ it is not better than random, and must be discarded or changed.
+
+- *Example*: 10 points on a line, with decision stumps as weak learners.
+
+#figure(
+  table(
+    columns: (0.8fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 6pt,
+    align: horizon,
+    [$x$], [0], [1], [2], [3], [4], [5], [6], [7], [8], [9],
+    [$y$], [$+$], [$+$], [$+$], [$-$], [$-$], [$-$], [$+$], [$+$], [$+$], [$-$],
+  ),
+  caption: [Training set. No single stump can classify it correctly.]
+)
+
+#figure(
+  table(
+    columns: (0.5fr, 1.5fr, 1fr, 0.8fr, 0.8fr, 1.2fr),
+    inset: 7pt,
+    align: horizon,
+    table.header(
+      [*$t$*], [*Stump $h_t$*], [*Wrong Points*], [*$epsilon_t$*], [*$alpha_t$*], [*Errors of $H_t$*],
+    ),
+    [1], [$+$ if $x < 2.5$], [6, 7, 8], [$0.300$], [$0.424$], [3 out of 10],
+    [2], [$+$ if $x < 8.5$], [3, 4, 5], [$0.214$], [$0.650$], [3 out of 10],
+    [3], [$+$ if $x > 5.5$], [0, 1, 2, 9], [$0.182$], [$0.752$], [*0 out of 10*],
+  ),
+  caption: [Three rounds of AdaBoost.]
+)
+
+  - After the first round the weight of the points 6, 7, 8 goes from $0.1$ to $0.167$, and that of the others to $0.071$. For this reason the second stump classifies them correctly.
+
+  - The third stump is wrong on 4 points, more than the others. However, these points have a low weight, so its weighted error is the smallest.
+
+  - For $x = 0$ the final score is $0.424 + 0.650 - 0.752 = 0.32 > 0$, so the prediction is $+$. Three stumps, each one wrong on at least 3 points, are perfect together.
+
+#figure(
+  image("asset/machine-learning-77.png", width: 50%),
+  caption: [
+    Training with decision stumps: the size of each point is its weight
+  ]
+)
+
+#figure(
+  image("asset/machine-learning-78.png", width: 70%),
+  caption: [
+    Prediction as a weighted vote of the stumps
+  ]
+)
+
+- *Exponential Loss*: AdaBoost implicitly minimizes the following loss, adding one classifier at a time without changing the previous ones. $ E = sum^n _(i=1) e^(-y_i F(x_i)), quad quad F(x) = sum_t alpha_t h_t (x) $
+
+  - $y F(x)$ is the *signed margin*. It is positive if the prediction is correct, and large if it is also confident. The loss uses the score $F$, not only its sign, and grows very quickly for negative margins.
+
+  - *Origin of $alpha_t$*: The weights $D_t (i)$ are proportional to $e^(-y_i F_(t-1) (x_i))$. When we add $alpha h_t$, the loss is therefore proportional to $ (1 - epsilon_t) e^(-alpha) + epsilon_t e^(alpha) $ Setting the derivative to zero gives $e^(2 alpha) = (1 - epsilon_t) \/ epsilon_t$, which is exactly the formula of $alpha_t$.
+
+  - *Training Error*: The exponential loss is an upper bound of the zero-one loss, so $ frac(1,n) sum^n _(i=1) bold(1)[H_T (x_i) != y_i] <= product^T _(t=1) 2 sqrt(epsilon_t (1 - epsilon_t)) $ Each factor is smaller than 1 when $epsilon_t < 1 \/ 2$. If the weak learners are always better than random by at least a fixed amount, the training error decreases exponentially.
+
+#figure(
+  image("asset/machine-learning-79.png", width: 45%),
+  caption: [
+    Losses as a function of the margin $z = y F(x)$: zero-one (black), hinge (blue), logistic (red), and exponential (green)
+  ]
+)
+
+=== Properties of Boosting
+\
+- *When does it work?* If all the weak learners are wrong in the same region, bagging does not help, because the majority is still wrong. Boosting concentrates on that region.
+
+- *Sensitivity to Noise*: An outlier or an example with a wrong label tends to be misclassified many times, so its weight keeps growing and the following classifiers focus on it.
+
+- _Does AdaBoost overfit?_ Often the test error keeps decreasing even *after the training error has reached zero*. The new classifiers still increase the margins of the training examples, making the predictions more confident.
+
+  - This does not mean that it is immune to overfitting. The number of rounds $T$ must be chosen by validation, especially with noisy labels.
+
+#figure(
+  image("asset/machine-learning-80.png", width: 50%),
+  caption: [
+    Training and test error of AdaBoost as the number of rounds increases
+  ]
+)
+
+- *Gradient Boosting*: Extends the idea to any differentiable loss. Each new model is trained to predict the negative gradient of the loss with respect to the current predictions. With the squared error it is simply the *residual* $y_i - F_(t-1) (x_i)$.
+
+=== Stacking
+\
+In *stacking* the combination is *learned*. A *meta-model* receives the predictions of the base models as input, and learns how to combine them.
+
+- *Base Models*: They are usually of different types and trained on the same task.
+
+- *Meta-Model*: Any supervised model can be used. The most common choices are linear regression for regression, and logistic regression for classification. Simple averaging and majority voting are fixed rules, not meta-models, because they do not learn anything.
+
+#figure(
+  image("asset/machine-learning-81.png", width: 60%),
+  caption: [
+    Stacking
+  ]
+)
+
+- *Training*: The meta-model must not be trained on predictions made on examples already seen by the base models. A base model that memorizes the training set would look perfect, and the meta-model would trust it too much. This is a form of data leakage.
+
+  + Divide the training set into $K$ folds.
+
+  + For each fold, train the base models on the other $K - 1$ folds and predict the examples of the fold (*out-of-fold predictions*).
+
+  + Train the meta-model on these predictions, with the true labels as targets.
+
+  + Train the base models again on the *whole* training set, to use them on new data.
+
+  - Alternatively, we can use a separate held-out set for the meta-model.
+
+- *When does it work?* When the base models have *complementary* strengths and weaknesses, that is different inductive biases. It often performs very well, but it is expensive and hard to interpret.
+
+#figure(
+  table(
+    columns: (0.9fr, 1.2fr, 1.2fr, 1.2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*Bagging*], [*Boosting*], [*Stacking*],
+    ),
+    [*Training*], [Parallel], [Sequential], [Base models in parallel, then the meta-model],
+    [*Base Models*], [Same type, complex (low bias, high variance)], [Same type, simple (high bias, low variance)], [Usually of different types],
+    [*Diversity*], [Bootstrap samples and random features], [Different weights of the examples], [Different learning algorithms],
+    [*Combination*], [Vote or average], [Weighted vote], [Learned by the meta-model],
+    [*Main Effect*], [Reduces the variance], [Reduces the bias], [Exploits complementary models],
+  ),
+  caption: [Comparison between Bagging, Boosting, and Stacking.]
+)
+
+#pagebreak()
+
+= Clustering & Recommender Systems
+
+So far, we have mostly learned from examples with a known label. In this chapter the information is *incomplete*: either there are no labels at all, or we only observe a small part of them. In both cases, the key idea is to use the *similarity* between objects to discover the structure of the data.
+
+- *Clustering*: There are no labels. We group similar objects together, and the main difficulties are defining what "similar" means and evaluating the result without a correct answer.
+
+- *Recommender Systems*: We only know a few preferences of each user, and we want to predict the missing ones to suggest new items. The ratings we observe act as labels, but we usually have no features: we must learn from the *interactions* between users and items.
+
+The two problems share several tools. The neighborhood methods of *collaborative filtering* look for similar users or items, as clustering does with similar points. *Matrix factorization* learns a compact representation of users and items, and can be optimized by alternating two simple steps, as in K-means.
+
+== Clustering
+
+*Clustering* groups objects so that those in the same group (*cluster*) are similar. It is the most common form of *unsupervised learning*: no labels are used to build the groups. The aim is to organize and describe the data, but some applications also need to assign *new objects* to the groups. We usually cluster examples, but we can also cluster other objects, such as features.
+
+=== The Clustering Problem
+\
+- *Input*: The examples $X = {x_1, ..., x_n}$ with $x_i in RR^d$, a notion of *similarity or distance*, and usually the number of clusters $K$.
+
+- *Output*: An assignment $gamma : X -> {1, ..., K}$ with no empty clusters. The numbers of the clusters are arbitrary: they have no order or meaning.
+
+- _Is there a single correct answer?_ No. Images of fruits can be grouped by shape or by color, and both results are valid. The answer depends on our choices:
+
+  - *Representation*: Which features to use, and whether to scale or transform them. As with k-NN, a feature with a large scale dominates the distance.
+
+  - *Distance*: It defines what "similar" means, for example Euclidean distance or cosine similarity for texts.
+
+  - *Number of Clusters*: Known from the domain, or chosen by comparing several values.
+
+  - *Usefulness*: What makes a grouping useful for the task. For example, clusters of different sizes can be perfectly meaningful.
+
+- *Clustering as Optimization*: Many methods look for the partition that optimizes a criterion. Trying all the partitions is impossible:
+
+  - With $K$ numbered groups that can be empty, there are $K^n$ assignments.
+
+  - With exactly $K$ non-empty groups without order, they are given by the *Stirling number*: $ S(n,K) = frac(1, K!) sum^K _(j=0) (-1)^j binom(K, j) (K-j)^n $ With only 25 points and 4 clusters, they are already about $4.7 dot 10^13$.
+
+  - We therefore use *iterative algorithms*, which start from an initial solution and improve it. Different initializations can lead to different local optima.
+
+=== Internal Evaluation
+\
+*Internal criteria* evaluate the clusters using only the data and the chosen distance. We want high similarity *within* the clusters and low similarity *between* different clusters.
+
+- *Within-Cluster Sum of Squares*: The sum of the squared distances of the points from the center of their cluster. $ V(X, gamma) = sum^K _(k=1) sum_(x_i in C_k) norm(x_i - c_k)^2, quad quad c_k = frac(1, |C_k|) sum_(x_i in C_k) x_i $
+
+  - A smaller $V$ means more compact clusters.
+
+  - The optimal $V$ never increases as $K$ grows, and it is 0 when each point is a cluster. We *cannot choose $K$* simply by minimizing $V$.
+
+- *Choice of $K$*:
+
+  - *Elbow Method*: Plot $V$ for different values of $K$, and choose the point after which the improvement becomes small. The elbow is not always clear.
+
+  - *Silhouette*: Let $a$ be the average distance of a point from the others in its cluster, and $b$ the average distance from the points of the nearest other cluster. $ s = frac(b - a, max(a,b)) in [-1, 1] $ It is close to 1 if the point is well placed, about 0 if it is between two clusters, and negative if it is probably in the wrong one. We choose the $K$ with the highest average.
+
+  - *Example*: With the clusters ${1, 2, 4}$ and ${8, 10}$, for the point 4 we have $a = (3 + 2) \/ 2 = 2.5$ and $b = (4 + 6) \/ 2 = 5$, so $s = 0.5$.
+
+- #underline()[*Note*]: A good score only answers the question encoded by that criterion. Different criteria can prefer different groupings.
+
+=== External Evaluation
+\
+*External criteria* compare the clusters $C_1, ..., C_K$ with reference classes $G_1, ..., G_L$, which are used *only for the evaluation* and not to build the clusters. $K$ and $L$ can be different.
+
+We cannot use the accuracy directly, because the numbers of the clusters are arbitrary. A perfect grouping must remain perfect if we exchange the numbers of two clusters.
+
+- *Purity*: We associate each cluster with its most frequent class, and count the points that belong to it. $ "purity" = frac(1,n) sum^K _(k=1) max_l |C_k inter G_l| $
+
+  - *Example*: Three clusters with 17 points from 3 classes. $ "purity" = frac(5 + 4 + 3, 17) approx 0.71 $
+
+  - *Limit*: It does not penalize too many clusters. If each point is a cluster, the purity is 1.
+
+#figure(
+  image("asset/machine-learning-82.png", width: 60%),
+  caption: [
+    Clusters of the example, where the color is the reference class
+  ]
+)
+
+- *Rand Index (RI)*: Instead of the single points, we consider all the $binom(n,2)$ *pairs* of points, and check whether the two partitions agree on keeping them together or separate.
+
+#figure(
+  table(
+    columns: (1.2fr, 1fr, 1fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Pairs*], [*Same Cluster*], [*Different Clusters*],
+    ),
+    [*Same Class*], [$A = 20$ (TP)], [$C = 24$ (FN)],
+    [*Different Classes*], [$B = 20$ (FP)], [$D = 72$ (TN)],
+  ),
+  caption: [Pairs of points, with the values of the example.]
+)
+
+  - *Definition*: The fraction of pairs on which the two partitions agree. $ "RI" = frac(A + D, A + B + C + D) = frac(20 + 72, 136) approx 0.68 $
+
+  - *Precision and Recall on the pairs*: $P = A \/ (A+B) = 0.5$ and $R = A \/ (A+C) approx 0.45$.
+
+  - *Limit*: With many clusters most of the pairs are separate in both partitions, so $D$ is large and the RI is high even for *random* clusters. It is the same problem as accuracy on unbalanced classes.
+
+- *Adjusted Rand Index (ARI)*: Corrects the RI by subtracting the agreement expected by chance. We start from the *contingency table* $n_(i j) = |C_i inter G_j|$, with the totals $a_i = |C_i|$ and $b_j = |G_j|$.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [], [*Red*], [*Blue*], [*Green*], [*Total $a_i$*],
+    ),
+    [*Cluster I*], [5], [1], [0], [6],
+    [*Cluster II*], [1], [4], [1], [6],
+    [*Cluster III*], [2], [0], [3], [5],
+    [*Total $b_j$*], [8], [5], [4], [17],
+  ),
+  caption: [Contingency table of the example.]
+)
+
+  + Count the pairs that are together in both partitions ($A$), in the clusters ($U$), and in the classes ($V$): $ A = sum_(i,j) binom(n_(i j), 2) = 20, quad quad U = sum_i binom(a_i, 2) = 40, quad quad V = sum_j binom(b_j, 2) = 44 $ This $V$ is not the within-cluster sum of squares. From the table we also obtain $B = U - A$ and $C = V - A$.
+
+  + Compute the value of $A$ expected by chance, with $N = binom(n,2) = 136$ and fixed group sizes: $ E_A = frac(U V, N) = frac(40 dot 44, 136) approx 12.94 $
+
+  + Normalize: $ "ARI" = frac(A - E_A, frac(1,2) (U + V) - E_A) = frac(20 - 12.94, 42 - 12.94) approx 0.24 $
+
+  - It is 1 for identical partitions, 0 on average for random ones, and negative if the agreement is worse than chance. When the denominator is 0 we need a convention.
+
+  - In the example the RI of $0.68$ looks good, but the ARI shows that the agreement is only slightly better than chance.
+
+- *Other Measures*: The *entropy* of the classes in each cluster, or the *mutual information* between classes and clusters. The latter is the same idea as the information gain of decision trees: how much knowing the cluster reduces the uncertainty about the class.
+
+=== Families of Algorithms
+\
+- *Partitioning (Flat) Methods*: Build a single partition, usually with a fixed $K$, and improve it iteratively.
+
+  - *K-means*: Each cluster is represented by the mean of its points.
+
+  - *K-medoids*: Each cluster is represented by one of its *points*, the one with the smallest total distance from the others. It works with any distance and is less sensitive to outliers, but it is more expensive.
+
+  - *Mixture Models*: Each cluster is a probability distribution, and the parameters are estimated with EM. The assignments are soft. $ p(x) = sum^K _(k=1) pi_k p(x mid(|) k), quad quad pi_k >= 0, quad sum_k pi_k = 1 $
+
+- *Hierarchical Methods*: Build a hierarchy of nested clusters.
+
+  - *Agglomerative*: From the bottom up, merging clusters.
+
+  - *Divisive*: From the top down, splitting clusters.
+
+=== K-Means
+\
+We introduced K-means as the "hard" version of EM. It looks for the partition that minimizes the within-cluster sum of squares $V$.
+
+- *Lloyd's Algorithm*:
+
+  + *Initialization*: Choose $K$ centroids, for example $K$ different points of the dataset.
+
+  + *Assignment*: Assign each point to the nearest centroid.
+
+  + *Update*: Replace each centroid with the mean of its points.
+
+  + *Repeat* the last two steps until the assignments do not change, or up to a maximum number of iterations.
+
+  - *Special Cases*: We need a fixed rule for points at the same distance from two centroids. If a cluster becomes empty, we can choose a new centroid for it.
+
+  - *Cost*: Each iteration computes the distance between every point and every centroid, so it is $O(n K d)$. It is fast even with many examples.
+
+- *Example*: Points $1, 2, 4, 8, 10$, with $K = 2$ and initial centroids $1$ and $2$.
+
+#figure(
+  table(
+    columns: (0.8fr, 1.2fr, 1.8fr, 1fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Iteration*], [*Centroids*], [*Assignment*], [*$V$*],
+    ),
+    [1], [$1, quad 2$], [${1} quad {2, 4, 8, 10}$], [$104$],
+    [2], [$1, quad 6$], [${1, 2} quad {4, 8, 10}$], [$25$],
+    [3], [$1.5, quad 7.33$], [${1, 2, 4} quad {8, 10}$], [$14.3$],
+    [4], [$2.33, quad 9$], [${1, 2, 4} quad {8, 10}$], [$6.7$],
+  ),
+  caption: [Iterations of K-means, with $V$ computed after the assignment. In the last one the assignment does not change and we stop.]
+)
+
+- _Why does it converge?_ Neither step can increase $V$:
+
+  - *Assignment*: With fixed centroids, each point chooses the smallest distance.
+
+  - *Update*: With fixed clusters, let $overline(x)_k$ be the mean of the cluster. For any $c$: $ sum_(x_i in C_k) norm(x_i - c)^2 = sum_(x_i in C_k) norm(x_i - overline(x)_k)^2 + |C_k| norm(c - overline(x)_k)^2 $ The first term does not depend on $c$, and the second is minimized by $c = overline(x)_k$.
+
+  - Therefore $V^((t+1)) <= V^((t))$ and $V >= 0$, so the values of $V$ converge. They do not necessarily decrease strictly at each step.
+
+  - #underline()[*Note*]: The mean is optimal only for the *squared Euclidean distance*. With other distances the update step must be changed.
+
+- *Local Optima*: The result depends on the initialization. For example, with the vertices of a $4 times 1$ rectangle, $(0,0), (0,1), (4,0), (4,1)$, and centroids $(2,0)$ and $(2,1)$, K-means stops immediately with $V = 16$, while the best solution (left and right pairs) has $V = 1$.
+
+  - *Multiple Starts*: Run the algorithm several times and keep the solution with the smallest $V$.
+
+  - *K-means++*: Choose the initial centroids far from each other. Each new centroid is a point sampled with probability proportional to its squared distance from the nearest centroid already chosen.
+
+- *Limits*:
+
+  - It prefers *spherical* clusters of similar width, because each point goes to the nearest centroid. It fails with elongated or curved clusters, such as two concentric circles.
+
+  - It is sensitive to *outliers*, which move the means, and to the *scale* of the features.
+
+  - It requires choosing $K$ in advance.
+
+- *Kernel K-means*: The distances from the centroids can be computed using only dot products, so we can apply the kernel trick and find non-linear boundaries. $ norm(phi(x) - c_k)^2 = k(x,x) - frac(2, |C_k|) sum_(x_i in C_k) k(x, x_i) + frac(1, |C_k|^2) sum_(x_i, x_j in C_k) k(x_i, x_j) $
+
+=== Hierarchical Clustering
+\
+It builds a sequence of nested groups, represented with a tree called *dendrogram*. We do not need to fix $K$ at the beginning, but we still have to choose the most useful level of the hierarchy.
+
+- *Divisive*: Starts with a single cluster and splits it recursively, for example with K-means.
+
+- *Agglomerative*:
+
+  + Start with $n$ clusters, one for each point.
+
+  + Find the two closest clusters.
+
+  + Merge them and update the distances.
+
+  + Repeat until a single cluster remains, or until there are $K$ clusters.
+
+  - *Cost*: It needs the distances between all the pairs of points, so the memory is $O(n^2)$. It is not suitable for very large datasets.
+
+- _What is the distance between two clusters?_ It is defined by the *linkage*. Let $d(x,z)$ be the distance between two points: $ d_"single" (A,B) = min_(x in A, z in B) d(x,z) quad quad d_"complete" (A,B) = max_(x in A, z in B) d(x,z) $ $ d_"average" (A,B) = frac(1, |A| |B|) sum_(x in A) sum_(z in B) d(x,z) quad quad d_"centroid" (A,B) = norm(overline(x)_A - overline(x)_B) $
+
+#figure(
+  table(
+    columns: (0.8fr, 1.3fr, 2fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Linkage*], [*Distance*], [*Typical Behavior*],
+    ),
+    [*Single*], [Between the two nearest points], [Finds clusters of any shape, but a few intermediate points can join two different groups (*chaining*)],
+    [*Complete*], [Between the two farthest points], [Compact clusters, but sensitive to outliers],
+    [*Average*], [Average over all the pairs], [Compromise between single and complete],
+    [*Centroid*], [Between the two means], [The merge distance can decrease (*inversions*)],
+  ),
+  caption: [Comparison between linkages. None is always the best.]
+)
+
+- *Example*: Points $1, 2, 4, 8, 10$ as before.
+
+#figure(
+  table(
+    columns: (1.8fr, 1fr, 1fr, 1fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Merge*], [*Single*], [*Complete*], [*Average*],
+    ),
+    [${1}$ and ${2}$], [$1$], [$1$], [$1$],
+    [${8}$ and ${10}$], [$2$], [$2$], [$2$],
+    [${1,2}$ and ${4}$], [$2$], [$3$], [$2.5$],
+    [${1,2,4}$ and ${8,10}$], [$4$], [$9$], [$6.67$],
+  ),
+  caption: [Distances at which the clusters are merged.]
+)
+
+  - Here the hierarchy is the same, but the distances change. The largest jump is before the last merge, which suggests two clusters.
+
+- *Dendrogram*: The leaves are the points, and each internal node is a merge. The *height* of the node is the distance at which the merge happens.
+
+  - *Cut*: A horizontal line at a certain distance gives the clusters below it. A long vertical interval without merges is a natural place to cut.
+
+  - With single, complete, and average linkage, the merge distances never decrease, so the cut is always well defined.
+
+  - *Inversions*: With centroid linkage this can fail. If three points form an equilateral triangle with side 1, the first merge happens at distance 1, but the third point is only $0.87$ away from the new centroid.
+
+#figure(
+  image("asset/machine-learning-83.png", width: 40%),
+  caption: [
+    Dendrogram cut into four clusters
+  ]
+)
+
+#figure(
+  table(
+    columns: (0.9fr, 1.3fr, 1.3fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*K-Means*], [*Agglomerative*],
+    ),
+    [*Result*], [A single partition], [A hierarchy of partitions],
+    [*Number of Clusters*], [Chosen before], [Chosen after, by cutting the dendrogram],
+    [*Data*], [Vectors, squared Euclidean distance], [Any distance (except for centroid linkage)],
+    [*Decisions*], [The points can change cluster], [A merge is never undone],
+    [*Randomness*], [Depends on the initialization], [Deterministic, except for ties],
+    [*Large Datasets*], [Suitable], [Not suitable],
+  ),
+  caption: [Comparison between K-Means and agglomerative clustering.]
+)
+
+#pagebreak()
+
+== Recommender Systems
+
+*Recommender systems* suggest the items (movies, products, songs, news) that are likely to be useful or interesting for a specific user. They are useful because *too many alternatives* make it hard to choose. In a well-known experiment, a shop displayed 24 or 6 flavors of jam. More people stopped in front of the larger display (60% against 40%), but only 3% of them bought something, against 30% for the smaller one.
+
+- *Information Filtering*: Estimate the preference of a user, or how relevant an item is for them.
+
+- *Recommendation*: Use these estimates to suggest items. The output can be a predicted rating, a ranking, or a short list.
+
+#figure(
+  image("asset/machine-learning-84.png", width: 60%),
+  caption: [
+    General scenario: data on users, items, interactions, and context. The user's reaction becomes a new interaction
+  ]
+)
+
+=== Types of Recommender Systems
+\
+- *Non-Personalized*: Use global statistics, such as the most popular or the highest rated items. They are simple baselines.
+
+- *Personalized*:
+
+  - *Content-Based*: Describe the items with features (genre, artist, topic) and compare them with a *profile of the user*, usually learned from past feedback.
+
+  - *Collaborative Filtering (CF)*: Uses only the *interactions* between users and items. People with similar preferences in the past will probably have similar preferences in the future. It does not need a description of the items.
+
+  - *Context-Aware*: The relevance also depends on the context, such as time, activity, or company. The same user can choose different movies when alone, with a partner, or with children. The context can be added to all the other approaches.
+
+  - *Hybrid*: Combine several approaches, usually content and interactions.
+
+- *Cold Start*: A new user or item has no interactions, so collaborative filtering cannot work.
+
+  - *New Item*: Its features can be used, with a content-based or hybrid approach.
+
+  - *New User*: We need some other information, such as a profile or a few initial preferences. Otherwise, we recommend the most popular items.
+
+#figure(
+  table(
+    columns: (0.9fr, 1.3fr, 1.3fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*Content-Based*], [*Collaborative Filtering*],
+    ),
+    [*Uses*], [Features of the items and history of the user], [Interactions of all the users],
+    [*New Items*], [Can be recommended immediately], [Need some interactions first],
+    [*Main Limit*], [Recommends items similar to those already known], [Does not work with few interactions],
+    [*Unexpected Items*], [Unlikely], [Possible, thanks to other users],
+  ),
+  caption: [Comparison between content-based and collaborative recommendation.]
+)
+
+#figure(
+  image("asset/machine-learning-85.png", width: 75%),
+  caption: [
+    Taxonomy of recommender systems
+  ]
+)
+
+=== Feedback and Rating Matrix
+\
+- *Explicit Feedback*: The user directly expresses a preference, for example with stars or like/dislike. It is clear but rare.
+
+- *Implicit Feedback*: The interest is inferred from the behavior (views, clicks, purchases, time spent). It is abundant but ambiguous: a purchase can be a gift, and a click can be a mistake.
+
+- *Rating Matrix*: The users $U$ are the rows and the items $I$ are the columns. $Omega subset.eq U times I$ is the set of the observed pairs.
+
+  - *Explicit*: $r_(u i)$ is the rating, for example in ${1, ..., 5}$. The missing ratings are often stored as 0, but this is only a placeholder.
+
+  - *Implicit*: $r_(u i) = 1$ if there was an interaction, and 0 otherwise.
+
+  - #underline()[*Note*]: A missing interaction *does not mean that the user dislikes the item*. Often the user simply does not know it.
+
+#figure(
+  image("asset/machine-learning-86.png", width: 35%),
+  caption: [
+    Rating matrix
+  ]
+)
+
+- *Sparsity*: Almost all the ratings are missing. The *density* is the fraction of observed pairs: $ "density" = frac(|Omega|, |U| |I|) $ For example, in the famous Netflix dataset it is about 1.2%, so 98.8% of the matrix is empty.
+
+- *Long Tail*: A few items are very popular, while most of them have very few interactions. The same happens with the activity of the users. A model can therefore look good just by recommending popular items.
+
+#figure(
+  image("asset/machine-learning-87.png", width: 50%),
+  caption: [
+    Long-tail distribution of the popularity of the items
+  ]
+)
+
+- *Tasks*:
+
+  - *Rating Prediction*: Predict the value $hat(r)_(u i)$ of a missing rating, usually with explicit feedback.
+
+  - *Top-N Recommendation*: Give a score $s_u (i)$ to each candidate item, and return the $N$ items with the highest scores. The items already consumed are usually excluded. It works with both types of feedback.
+
+=== Non-Personalized Baselines
+\
+- *Most Popular*: Sort the items by number of interactions.
+
+- *Highest Rated*: Sort the items by average rating.
+
+#figure(
+  table(
+    columns: (1.4fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 6pt,
+    align: horizon,
+    table.header(
+      [], [*$i_1$*], [*$i_2$*], [*$i_3$*], [*$i_4$*], [*$i_5$*],
+    ),
+    [$u_1$], [3], [], [], [1], [2],
+    [$u_2$], [4], [2], [], [2], [3],
+    [$u_3$], [], [], [], [1], [2],
+    [$u_4$], [], [], [5], [], [],
+    [$u_5$], [3], [], [1], [], [5],
+    [*Popularity*], [3], [1], [2], [3], [*4*],
+    [*Average Rating*], [*3.33*], [2], [3], [1.33], [3],
+  ),
+  caption: [Popularity and average rating of five items.]
+)
+
+  - *Example*: For the user $u_3$, the most popular item $i_5$ and the item $i_4$ have already been rated. We recommend $i_1$, which has 3 interactions and also the highest average. So the list can change from user to user, even if the scores are global.
+
+- *Smoothed Average*: The average of very few ratings is unreliable. We correct it by adding $lambda$ virtual ratings equal to a prior mean $mu$. It is the same idea as the m-estimate of Naive Bayes. $ tilde(r)_i = frac(n_i overline(r)_i + lambda mu, n_i + lambda), quad quad lambda > 0 $
+
+  - *Example*: With $mu = 3.5$ and $lambda = 10$, an item with average 5 from 2 ratings gets $(10 + 35) \/ 12 = 3.75$. An item with average 4.5 from 200 ratings gets $(900 + 35) \/ 210 approx 4.45$, and is ranked higher.
+
+=== Quality of the Recommendations
+\
+Accuracy is not the only objective. The following qualities are often in conflict:
+
+- *Relevance*: The items are useful or interesting for the user.
+
+- *Catalog Coverage*: Over all the users, a large part of the catalog is recommended.
+
+- *Novelty*: The user does not already know the items. It can be estimated with the popularity, where $p_i$ is the probability that a user has interacted with $i$ and $N$ is the length of the list $L_u$: $ "Nov"(L_u) = frac(1,N) sum_(i in L_u) log_2 frac(1, p_i) $ It is only an approximation, because a user may know an unpopular item.
+
+- *Diversity*: The items in the same list are not too similar to each other. It is the average dissimilarity over all the pairs. $ "Div"(L_u) = frac(1, N(N-1)) sum_(i in L_u) sum_(j in L_u, j != i) (1 - "sim"(i,j)) $
+
+- *Serendipity*: The items are *novel, relevant, and unexpected*. Recommending the sequel of a movie the user loved is relevant, but not surprising.
+
+#figure(
+  image("asset/machine-learning-88.png", width: 50%),
+  caption: [
+    Items from the point of view of a user
+  ]
+)
+
+=== Evaluation Protocols
+\
+- *Online Evaluation*: Real users interact with the system.
+
+  - *Questionnaires*: The users judge the recommendations directly.
+
+  - *A/B Testing*: The users are randomly divided between the current system and the new one, in the same period. We compare measures chosen in advance, such as clicks, purchases, or satisfaction.
+
+  - It measures the real effect, but it is slow and expensive.
+
+- *Offline Evaluation*: We use past data, divided into training and test. It is cheap and reproducible, but we only know the feedback on the items that the users have seen.
+
+  - *Alternative 1*: Each test user keeps part of their history in the training set.
+
+  - *Alternative 2*: The interactions are divided without this guarantee, so some test users may be *cold-start users*, with no history.
+
+  - *Temporal Split*: The model is trained on the past and tested on the future, as in the real use. Random splits can use future information to predict the past, which is a form of data leakage. The same attention is needed for preprocessing and for items that did not exist yet.
+
+#figure(
+  image("asset/machine-learning-89.png", width: 45%),
+  caption: [
+    Two ways of dividing the ratings
+  ]
+)
+
+=== Evaluation Metrics
+\
+*Rating prediction*. Let $T$ be the set of the test ratings. Lower values are better. $ "MAE" = frac(1, |T|) sum_((u,i) in T) |r_(u i) - hat(r)_(u i)|, quad quad "RMSE" = sqrt(frac(1, |T|) sum_((u,i) in T) (r_(u i) - hat(r)_(u i))^2) $ Both are in the same unit as the ratings, but the RMSE penalizes large errors more.
+
+*Top-N recommendation*. Let $"Rel"_u$ be the relevant test items of the user $u$ (at least one), and $L_u^k$ the first $k$ items of the list. Each metric is computed for each user and then averaged.
+
+- *Precision and Recall*: The fraction of recommended items that are relevant, and the fraction of relevant items that are recommended. They do not consider the order within the first $k$. $ "P@"k = frac(|L_u^k inter "Rel"_u|, k), quad quad "R@"k = frac(|L_u^k inter "Rel"_u|, |"Rel"_u|) $
+
+- *AUC*: The probability that a relevant item has a higher score than a non-relevant one. Ties count one half. $ "AUC"_u = frac(1, |I_u^+| |I_u^-|) sum_(i in I_u^+) sum_(j in I_u^-) (bold(1)[s_u (i) > s_u (j)] + frac(1,2) bold(1)[s_u (i) = s_u (j)]) $ All the pairs have the same weight, so an error at the top of the list counts as much as one at the bottom, where nobody looks.
+
+- *Average Precision (AP)*: The average of the precision at the positions of the relevant items. $"rel"_u (r)$ is 1 if the item in position $r$ is relevant, and $M_u$ is the number of candidates. $ "AP"_u = frac(1, |"Rel"_u|) sum^(M_u) _(r=1) "P@"r dot "rel"_u (r), quad quad "MAP" = frac(1, |Q|) sum_(u in Q) "AP"_u $ $Q$ is the set of the test users.
+
+- *Discounted Cumulative Gain (DCG)*: Each item contributes with a gain $g_u (r) >= 0$, reduced logarithmically with the position. It also works with several levels of relevance. $ "DCG@"k = sum^k _(r=1) frac(g_u (r), log_2 (r+1)), quad quad "nDCG@"k = frac("DCG@"k, "IDCG@"k) $ IDCG is the DCG of the ideal order, so the nDCG is between 0 and 1.
+
+- *Reciprocal Rank (RR)*: Only considers the position $r_u^*$ of the *first* relevant item. It is suitable when the user needs a single good result. $ "RR@"k = cases(1 \/ r_u^* quad & "if" r_u^* <= k, 0 & "otherwise"), quad quad "MRR@"k = frac(1, |Q|) sum_(u in Q) "RR@"k $
+
+- *Example*: One user, with five candidates sorted by score. Three of them are relevant.
+
+#figure(
+  table(
+    columns: (1.2fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 6pt,
+    align: horizon,
+    [*Position*], [1], [2], [3], [4], [5],
+    [*Relevant*], [0], [1], [1], [0], [1],
+  ),
+  caption: [Ranked list of the example.]
+)
+
+#figure(
+  table(
+    columns: (0.8fr, 2.6fr, 0.8fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Metric*], [*Computation*], [*Value*],
+    ),
+    [*P\@3*], [2 relevant items in the first 3], [$0.67$],
+    [*R\@3*], [2 relevant items found out of 3], [$0.67$],
+    [*AP*], [$display(frac(1,3) (frac(1,2) + frac(2,3) + frac(3,5)))$], [$0.59$],
+    [*AUC*], [2 pairs in the correct order out of $3 dot 2$], [$0.33$],
+    [*nDCG\@3*], [$display(frac(1 \/ log_2 3 + 1 \/ log_2 4, 1 \/ log_2 2 + 1 \/ log_2 3 + 1 \/ log_2 4))$], [$0.53$],
+    [*RR\@3*], [First relevant item in position 2], [$0.50$],
+  ),
+  caption: [The same list evaluated with different metrics.]
+)
+
+  - For the AUC, the item in position 1 is above all the relevant ones (3 wrong pairs), and the one in position 4 is above the last one (1 wrong pair).
+
+- #underline()[*Note*]: To compare two systems we must use the same candidates, the same definition of relevance, and the same cutoff $k$. Otherwise the values are not comparable.
+
+#pagebreak()
+
+== Collaborative Filtering
+
+*Collaborative filtering* predicts the preferences using only the matrix of the interactions $R in RR^(n times m)$, with $n$ users and $m$ items.
+
+- *Notation*:
+
+  - $r_u$ is the row of the user $u$, and $r_i$ the column of the item $i$.
+
+  - $I_u$ is the set of the items rated by $u$, and $U_i$ the set of the users who rated $i$.
+
+  - $I_(u v) = I_u inter I_v$ are the items rated by both $u$ and $v$. $U_(i j) = U_i inter U_j$ are the users who rated both $i$ and $j$.
+
+- *Approaches*:
+
+  - *User-Based*: Recommends what similar users liked.
+
+  - *Item-Based*: Recommends items similar to those the user liked. Two items are similar if *the same users* liked them, regardless of their content.
+
+  - *Memory-Based*: Uses the similarities and the stored ratings directly (*k-NN*).
+
+  - *Model-Based*: Learns the parameters of a model that predicts the preferences (*matrix factorization*).
+
+#figure(
+  grid(
+    columns: (1fr, 1fr),
+    gutter: 1em,
+    align: horizon,
+    image("asset/machine-learning-90.png", width: 95%),
+    image("asset/machine-learning-91.png", width: 95%),
+  ),
+  caption: [
+    Item-based (left) and user-based (right) recommendation for James, where the dashed arrow is the suggested item
+  ]
+)
+
+=== Similarity
+\
+We compare two users through their rows, or two items through their columns.
+
+#figure(
+  image("asset/machine-learning-92.png", width: 55%),
+  caption: [
+    The user $u$ is more similar to $v$ than to $w$, because they have more items in common
+  ]
+)
+
+- *Implicit Feedback (Cosine Similarity)*: With binary vectors, the dot product counts the common elements. $ s_(u v) = frac(r_u dot r_v, norm(r_u) norm(r_v)) = frac(|I_u inter I_v|, sqrt(|I_u| |I_v|)), quad quad s_(i j) = frac(|U_i inter U_j|, sqrt(|U_i| |U_j|)) $ It is between 0 and 1. For example, two users with 4 and 9 items and 2 in common have $s = 2 \/ sqrt(36) = 1 \/ 3$.
+
+- *Explicit Feedback (Pearson)*: Users use the scale differently: for some of them 3 is a good rating, for others a bad one. We compare the *deviations from the mean* of each user, using only the items in common. $ s_(u v) = frac(sum_(i in I_(u v)) (r_(u i) - mu_u)(r_(v i) - mu_v), sqrt(sum_(i in I_(u v)) (r_(u i) - mu_u)^2) sqrt(sum_(i in I_(u v)) (r_(v i) - mu_v)^2)), quad quad mu_u = frac(1, |I_u|) sum_(i in I_u) r_(u i) $ It is between $-1$ (opposite preferences) and $1$ (same preferences).
+
+  - *Between Items*: The same formula, summing over the users in $U_(i j)$ and subtracting the mean of each *item*.
+
+- *Adjusted Cosine*: Compares two items, but subtracts the mean of each *user*. $ s_(i j) = frac(sum_(u in U_(i j)) (r_(u i) - mu_u)(r_(u j) - mu_u), sqrt(sum_(u in U_(i j)) (r_(u i) - mu_u)^2) sqrt(sum_(u in U_(i j)) (r_(u j) - mu_u)^2)) $ In each term of the sum the two ratings come from the same user, so it is the *user's* scale that must be removed.
+
+- *Shrinkage*: Two users with a single item in common can have similarity 1 by chance. We reduce the similarities based on few common elements. $ s'_(u v) = frac(|I_(u v)|, |I_(u v)| + beta) s_(u v), quad quad s'_(i j) = frac(|U_(i j)|, |U_(i j)| + beta) s_(i j), quad quad beta > 0 $
+
+  - *Example*: With $beta = 10$, the similarity is multiplied by $2 \/ 12 approx 0.17$ with 2 common elements, and by $100 \/ 110 approx 0.91$ with 100. $beta$ is chosen on the validation set.
+
+=== k-Nearest Neighbors
+\
+To predict $r_(u i)$ we use a small group of neighbors:
+
+- *User-Based* $N_i^k (u)$: The $k$ users most similar to $u$ *among those who rated $i$*.
+
+- *Item-Based* $N_u^k (i)$: The $k$ items most similar to $i$ *among those rated by $u$*.
+
+- *Rating Prediction*: Average of the ratings of the neighbors, weighted by the similarity. $ hat(r)_(u i) = frac(sum_(v in N_i^k (u)) s_(u v) r_(v i), sum_(v in N_i^k (u)) s_(u v)) quad "(user-based)", quad quad hat(r)_(u i) = frac(sum_(j in N_u^k (i)) s_(i j) r_(u j), sum_(j in N_u^k (i)) s_(i j)) quad "(item-based)" $
+
+  - We only keep the *positive* similarities, so the prediction stays within the rating scale. If there are no neighbors, we use a baseline such as the average.
+
+- *Implicit Feedback*: The weighted average would always be 1, because all the neighbors have $r = 1$. We use the sum of the similarities as a *score* for the ranking. $ "score"(u,i) = frac(1,k) sum_(v in N_i^k (u)) s_(u v), quad quad "score"(u,i) = frac(1,k) sum_(j in N_u^k (i)) s_(i j) $
+
+- *Example*: We predict the rating of $u_1$ for $i_4$ with the user-based approach.
+
+#figure(
+  table(
+    columns: (0.8fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1.6fr),
+    inset: 7pt,
+    align: horizon,
+    table.header(
+      [], [*$i_1$*], [*$i_2$*], [*$i_3$*], [*$i_4$*], [*Mean*], [*Similarity with $u_1$*],
+    ),
+    [$u_1$], [5], [4], [1], [*?*], [$3.33$], [],
+    [$u_2$], [4], [5], [2], [5], [$4.00$], [$0.81$],
+    [$u_3$], [1], [2], [5], [2], [$2.50$], [$-1.00$],
+  ),
+  caption: [Ratings of three users and Pearson similarities.]
+)
+
+  - $u_2$ has similar preferences, while $u_3$ has opposite ones. Keeping only the positive similarities, the prediction is $hat(r) = 5$.
+
+  - *Mean-Centered Version*: We predict the deviation from the mean of the user. In this case the negative similarities are useful too. $ hat(r)_(u i) = mu_u + frac(sum_v s_(u v) (r_(v i) - mu_v), sum_v |s_(u v)|) = 3.33 + frac(0.81 dot 1 + (-1) dot (-0.5), 0.81 + 1) approx 4.06 $ $u_1$ usually gives lower ratings than $u_2$, so the prediction is lower than 5.
+
+#figure(
+  table(
+    columns: (0.9fr, 1.3fr, 1.3fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*User-Based*], [*Item-Based*],
+    ),
+    [*Similarity*], [Between rows], [Between columns],
+    [*Stability*], [The profile of a user changes often], [The similarities between popular items are stable and can be computed in advance],
+    [*Convenient when*], [There are fewer users than items], [There are fewer items than users],
+    [*Explanation*], ["Users similar to you liked..."], ["Because you liked..."],
+  ),
+  caption: [Comparison between user-based and item-based k-NN.]
+)
+
+=== Matrix Factorization
+\
+*Matrix factorization (MF)* represents users and items as vectors in the same *latent space* of dimension $k$, with $k$ much smaller than $n$ and $m$. $ hat(r)_(u i) = p_u dot q_i = sum^k _(f=1) p_(u f) q_(i f), quad quad p_u, q_i in RR^k $
+
+- *Matrix Form*: $R approx P Q^T$, with $P in RR^(n times k)$ and $Q in RR^(m times k)$. The rows of $P$ and $Q$ are the vectors of the users and of the items.
+
+- *Meaning*: Each factor is a characteristic learned from the data. $q_(i f)$ says how much the item has it, and $p_(u f)$ how much the user likes it. For movies a factor could correspond to "action", but in general the factors have *no clear interpretation*.
+
+- *Example*: With 7 factors, the prediction is the sum of the contributions.
+
+#figure(
+  table(
+    columns: (1.4fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+    inset: 6pt,
+    align: horizon,
+    table.header(
+      [], [*$f_1$*], [*$f_2$*], [*$f_3$*], [*$f_4$*], [*$f_5$*], [*$f_6$*], [*$f_7$*], [*Sum*],
+    ),
+    [$p_u$], [$0.9$], [$0.1$], [$0.3$], [$0$], [$0.8$], [$1$], [$0.5$], [],
+    [$q_i$], [$0.1$], [$0.9$], [$0.3$], [$0.2$], [$0$], [$0.2$], [$1$], [],
+    [$p_(u f) q_(i f)$], [$0.09$], [$0.09$], [$0.09$], [$0$], [$0$], [$0.2$], [$0.5$], [*$0.97$*],
+  ),
+  caption: [Prediction as a dot product. In general the factors can also be negative.]
+)
+
+#figure(
+  image("asset/machine-learning-93.png", width: 55%),
+  caption: [
+    Factorization of the rating matrix
+  ]
+)
+
+- _Why does it predict the missing ratings?_ The matrix has $n m$ entries, but the model has only $(n + m) k$ parameters. It cannot memorize each rating, so it must find patterns shared by users and items. Two users can be close in the latent space even if they have *no items in common*, unlike in k-NN.
+
+- *Objective*: Regularized squared error, computed *only on the observed ratings*. $ L(P,Q) = sum_((u,i) in Omega) epsilon_(u i)^2 + lambda (sum_(u in U) norm(p_u)^2 + sum_(i in I) norm(q_i)^2), quad quad epsilon_(u i) = r_(u i) - p_u dot q_i $
+
+  - The missing ratings are not targets. If we treated them as zeros, the model would learn to predict 0 almost everywhere.
+
+  - $k$ and $lambda$ are chosen on the validation set.
+
+  - The problem is *not convex* in $P$ and $Q$ together. We can solve it with SGD or with alternating least squares.
+
+- *Bias Terms*: Some users give higher ratings to everything, and some items are appreciated by everyone. A common extension models these effects separately, where $mu$ is the global mean: $ hat(r)_(u i) = mu + b_u + b_i + p_u dot q_i $
+
+=== Stochastic Gradient Descent for MF
+\
++ Initialize $P$ and $Q$ with small *random* values. With all zeros the gradients would also be zero, and nothing would be learned.
+
++ For each observed pair $(u,i)$, in random order:
+
+  + Compute the error $epsilon_(u i) = r_(u i) - p_u dot q_i$.
+
+  + Compute the gradients with respect to $p_u$ and $q_i$.
+
+  + Update the two vectors.
+
++ Repeat for several epochs, monitoring the validation error.
+
+- *Loss of a Single Pair*: The penalty of each vector appears once in $L$, so we divide it among all the ratings of that user or item. $ cal(l)_(u i) = epsilon_(u i)^2 + frac(lambda, |I_u|) norm(p_u)^2 + frac(lambda, |U_i|) norm(q_i)^2 $
+
+- *Gradients*: $ nabla_(p_u) cal(l)_(u i) = -2 epsilon_(u i) q_i + 2 frac(lambda, |I_u|) p_u, quad quad nabla_(q_i) cal(l)_(u i) = -2 epsilon_(u i) p_u + 2 frac(lambda, |U_i|) q_i $
+
+- *Updates*: With learning rate $eta > 0$. $ p_u <- p_u + 2 eta (epsilon_(u i) q_i - frac(lambda, |I_u|) p_u), quad quad q_i <- q_i + 2 eta (epsilon_(u i) p_u - frac(lambda, |U_i|) q_i) $
+
+  - #underline()[*Note*]: Both updates must use the *old* values of $p_u$ and $q_i$.
+
+  - *Example*: Let $p_u = (1, 0.5)$, $q_i = (1, 1)$, and $r_(u i) = 4$. The prediction is $1.5$, so $epsilon = 2.5$. With $eta = 0.1$ and both regularization coefficients equal to $0.1$, we obtain $p_u = (1.48, 0.99)$ and $q_i = (1.48, 1.23)$. The new prediction is $3.41$, closer to 4.
+
+=== Alternating Least Squares
+\
+The product $p_u dot q_i$ makes the problem non-convex. But if we *fix one of the two matrices*, it becomes a regularized least squares problem, with an exact solution.
+
++ Fix $Q$ and compute the optimal $p_u$ for each user.
+
++ Fix $P$ and compute the optimal $q_i$ for each item.
+
++ Repeat, monitoring the validation error.
+
+- *Update of a User*: Only the items in $I_u$ are used. $ L_u (p_u) = sum_(i in I_u) (r_(u i) - p_u dot q_i)^2 + lambda norm(p_u)^2 + "constant" $ Setting the gradient to zero: $ -2 sum_(i in I_u) (r_(u i) - p_u dot q_i) q_i + 2 lambda p_u = 0 quad ==> quad (Q_u^T Q_u + lambda I_k) p_u = Q_u^T r_(u,"obs") $
+
+  - $Q_u$ contains only the rows of $Q$ of the items in $I_u$, $r_(u,"obs")$ the corresponding ratings, and $I_k$ is the identity matrix.
+
+  - The system is only $k times k$, and with $lambda > 0$ it always has a unique solution, even if the user has very few ratings.
+
+  - The update of the items is symmetric.
+
+- *Properties*:
+
+  - With $Q$ fixed the users are independent, so they can be updated *in parallel*. The same holds for the items.
+
+  - Each step finds the exact optimum of its block, so the objective *never increases*. A global optimum is not guaranteed. It is the same scheme as K-means and EM.
+
+#figure(
+  table(
+    columns: (0.9fr, 1.3fr, 1.3fr),
+    inset: 8pt,
+    align: horizon,
+    table.header(
+      [*Aspect*], [*SGD*], [*ALS*],
+    ),
+    [*Update*], [One observed rating at a time], [A whole user or item vector at a time],
+    [*Learning Rate*], [Must be chosen], [Not needed],
+    [*Cost of a Step*], [Very low, $O(k)$], [Higher, a $k times k$ system],
+    [*Parallelism*], [More difficult], [Easy],
+    [*Objective*], [Can oscillate], [Never increases],
+  ),
+  caption: [Comparison between SGD and ALS for matrix factorization.]
+)
+
+- *MF or k-NN?* MF is often effective, but it is not always better than k-NN. They must be compared on the same split, together with a simple baseline.
+
+#pagebreak()
